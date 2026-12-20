@@ -1,0 +1,739 @@
+# TRADEBRIDGE — PHASE 9: SHIPMENT & LOGISTICS TRACKING
+
+You are continuing development of TradeBridge, an India–EU cross-border trade SaaS platform.
+
+Previous phases:
+
+1. Foundation, authentication and application shell.
+2. Organisations and multi-tenant workspace.
+3. Product Master.
+4. Trade Intelligence and Tariff Engine.
+5. Rules of Origin and FTA Eligibility Engine.
+6. Product Compliance and Regulatory Requirements.
+7. Document Management and OCR.
+8. Trade Projects, RFQs, Supplier Quotations and Purchase Orders.
+
+Your task is to implement **Phase 9: Shipment & Logistics Tracking**.
+
+The objective is to connect Purchase Orders to actual shipment execution.
+
+Do not rebuild existing modules. Extend the current architecture and reuse existing services.
+
+---
+
+## 1. Inspect the existing application first
+
+Before implementation:
+
+- Read CLAUDE.md, README and architecture documentation.
+- Inspect existing database migrations.
+- Inspect Purchase Order models, endpoints and status transitions.
+- Inspect trade project and organisation relationships.
+- Inspect Document Management and document permissions.
+- Inspect audit history and notification functionality, if implemented.
+- Inspect existing Incoterms, currency and country representations.
+- Run existing tests and record any failures.
+
+Identify what already exists and reuse it.
+
+Write a short implementation plan before coding.
+
+Do not duplicate Purchase Orders, documents, organisations or audit tables.
+
+## 2. Product objective
+
+Allow users to manage shipments associated with TradeBridge Purchase Orders.
+
+A typical workflow:
+
+1. Buyer issues a Purchase Order.
+2. Supplier acknowledges the order.
+3. Supplier prepares the goods.
+4. Shipment information is created.
+5. Shipping and transport details are recorded.
+6. Shipment milestones are updated.
+7. Documents are attached.
+8. Buyer monitors progress.
+9. Delays or exceptions are recorded.
+10. Shipment is delivered and closed.
+
+Build a simple, practical logistics workspace.
+
+This is not intended to be a complete freight-forwarding ERP.
+
+## 3. Shipment data model
+
+Inspect the existing database before adding tables.
+
+Implement the minimum necessary schema.
+
+### shipments
+
+Suggested fields:
+
+- id
+- organisation_id
+- purchase_order_id
+- shipment_reference
+- shipment_type
+- transport_mode
+- shipment_status
+- origin_country
+- origin_location
+- destination_country
+- destination_location
+- carrier_name
+- freight_forwarder_name
+- tracking_reference
+- booking_reference
+- bill_of_lading_number
+- air_waybill_number
+- container_reference
+- estimated_departure_at
+- actual_departure_at
+- estimated_arrival_at
+- actual_arrival_at
+- created_by
+- created_at
+- updated_at
+- archived_at
+
+Only include fields that are useful for the initial workflow.
+
+A Purchase Order may have multiple shipments if partial shipments are supported. Design the relationship accordingly.
+
+Do not assume one Purchase Order always equals one shipment.
+
+### Shipment items
+
+Where needed, create shipment line items linked to Purchase Order lines.
+
+Support:
+
+- Product or PO line reference.
+- Quantity shipped.
+- Unit of measurement.
+- Package count.
+- Gross weight.
+- Net weight.
+- Additional notes.
+
+Prevent shipped quantities from silently exceeding the outstanding Purchase Order quantities. If over-shipment is permitted by the business, require an explicit authorised override and audit event.
+
+## 4. Transport modes
+
+Initially support:
+
+- SEA
+- AIR
+- ROAD
+- RAIL
+- MULTIMODAL
+- OTHER
+
+Do not assume all transport modes have the same tracking fields.
+
+Make optional fields conditional on the mode.
+
+For example:
+
+- Sea: container reference, bill of lading, vessel and voyage information where supplied.
+- Air: air waybill and flight information where supplied.
+- Road: vehicle or consignment reference where supplied.
+- Rail: rail consignment reference where supplied.
+
+Do not force users to provide information that does not apply.
+
+## 5. Shipment statuses
+
+Implement a clear initial status model:
+
+- DRAFT
+- BOOKED
+- READY_FOR_DISPATCH
+- DISPATCHED
+- IN_TRANSIT
+- ARRIVED_AT_DESTINATION
+- CUSTOMS_CLEARANCE
+- OUT_FOR_DELIVERY
+- DELIVERED
+- EXCEPTION
+- CANCELLED
+
+Allow valid transitions.
+
+Do not assume every shipment passes through every milestone.
+
+Store status changes in shipment events or reuse existing audit infrastructure.
+
+Do not permit arbitrary status changes without validating the transition and user's permissions.
+
+## 6. Shipment milestones and event history
+
+Create a shipment milestone/event model.
+
+Suggested fields:
+
+- id
+- shipment_id
+- event_type
+- event_status
+- event_description
+- location
+- occurred_at
+- recorded_at
+- recorded_by
+- source
+- external_reference
+- metadata, only where necessary
+
+Initial milestone types:
+
+- Shipment Created
+- Booking Confirmed
+- Cargo Ready
+- Picked Up
+- Export Customs Submitted
+- Export Customs Cleared
+- Departed Origin
+- Transshipment
+- Arrived at Destination
+- Import Customs Submitted
+- Import Customs Cleared
+- Released by Customs
+- Out for Delivery
+- Delivered
+- Delay Reported
+- Shipment Exception
+
+Support manually recorded events.
+
+Keep event history immutable wherever practical. Corrections should be recorded as additional events or controlled amendments, not silent history deletion.
+
+Clearly distinguish:
+
+- User-reported events.
+- Carrier-reported events.
+- System-generated events.
+
+Never represent a manually entered milestone as independently verified carrier tracking.
+
+## 7. Carrier tracking architecture
+
+Do not integrate multiple carriers immediately.
+
+Create a lightweight, replaceable carrier tracking adapter interface.
+
+The architecture should allow future integration with:
+
+- Shipping lines.
+- Air cargo carriers.
+- Road freight providers.
+- Freight forwarders.
+- Aggregated tracking providers.
+
+However, do not implement speculative integrations or sign up for paid services.
+
+### Initial implementation
+
+The first version must work without external tracking APIs.
+
+Provide:
+
+- Manual tracking reference entry.
+- Manual milestone updates.
+- Tracking timeline.
+- Estimated departure and arrival dates.
+- Last updated information.
+- Clear source labels.
+
+### Optional provider adapter
+
+If a provider is selected later, it should be possible to add an adapter without changing shipment business logic.
+
+An adapter should support, where available:
+
+- Tracking lookup.
+- Provider event normalisation.
+- Last successful sync.
+- Provider errors.
+- Retry information.
+
+Do not poll external APIs continuously.
+
+Do not introduce Redis, Kafka, NATS or another distributed infrastructure layer for this phase.
+
+If scheduled synchronisation is not already supported, leave the integration interface documented but inactive.
+
+Never invent tracking events or fabricate carrier responses.
+
+## 8. Customs and clearance tracking
+
+Add simple customs milestone tracking.
+
+Support:
+
+- Export customs submission.
+- Export clearance.
+- Import customs submission.
+- Import clearance.
+- Customs hold.
+- Additional information requested.
+- Customs release.
+
+Allow users to attach supporting documents using Phase 7.
+
+Do not implement a customs filing system.
+
+Do not claim that TradeBridge can submit customs declarations or directly clear goods.
+
+Do not infer clearance merely because a document was uploaded.
+
+Keep customs status as reported information unless verified through a trusted integration.
+
+## 9. Document integration
+
+Reuse the existing Document Management module.
+
+Allow relevant documents to be linked to shipments:
+
+- Commercial Invoice
+- Packing List
+- Bill of Lading
+- Air Waybill
+- Certificate of Origin
+- Insurance Certificate
+- Customs Declaration
+- Inspection Certificate
+- Delivery Receipt
+- Other
+
+Requirements:
+
+- Reuse private storage.
+- Reuse document metadata.
+- Reuse versioning.
+- Reuse access controls.
+- Do not create a separate upload mechanism.
+- Enforce shipment-level permissions.
+
+A document's existence does not prove that it has been accepted by a carrier, customs authority or buyer.
+
+## 10. Shipment costs
+
+Allow users to record shipment cost information where useful.
+
+Potential cost categories:
+
+- Freight
+- Insurance
+- Handling
+- Port Charges
+- Customs Brokerage
+- Inland Transportation
+- Storage
+- Other
+
+Each cost should contain:
+
+- Amount
+- Currency
+- Cost category
+- Description
+- Recorded date
+- Supporting document, if available
+- Whether the amount is estimated or actual
+
+Important rules:
+
+- Never treat missing costs as zero.
+- Do not automatically convert currencies without a reliable exchange-rate source and date.
+- Distinguish estimates from actual recorded charges.
+- Avoid duplicating the landed-cost calculation engine.
+- Do not implement invoicing, payments or accounting.
+
+If a cost is added after a landed-cost calculation, show that it is new information and require recalculation through the existing engine when appropriate.
+
+## 11. Delivery and exception management
+
+Allow users to report shipment exceptions.
+
+Examples:
+
+- Delayed departure.
+- Missed connection.
+- Customs hold.
+- Missing documents.
+- Damaged goods.
+- Quantity discrepancy.
+- Delivery failure.
+- Other.
+
+An exception should contain:
+
+- Shipment reference.
+- Exception type.
+- Description.
+- Severity.
+- Reported by.
+- Reported at.
+- Current resolution status.
+- Assigned organisation or user, where supported.
+- Resolution notes.
+- Resolved at.
+
+Severity:
+
+- LOW
+- MEDIUM
+- HIGH
+- CRITICAL
+
+Resolution statuses:
+
+- OPEN
+- UNDER_REVIEW
+- ACTION_REQUIRED
+- RESOLVED
+- CLOSED
+
+Do not automatically label a shipment delayed solely because an estimated date has passed.
+
+If the system identifies a potential delay, display it as a calculated warning and explain the basis.
+
+Do not send notifications unless the notification mechanism is actually configured.
+
+## 12. Notifications
+
+Reuse existing notification infrastructure if available.
+
+Potential notification events:
+
+- Shipment created.
+- Shipment dispatched.
+- Arrival estimate changed.
+- Shipment arrived.
+- Customs hold reported.
+- Shipment exception reported.
+- Delivery confirmed.
+
+Notifications must respect organisation access.
+
+Do not expose one supplier's private shipment information to another supplier.
+
+If email delivery is not configured, provide in-app notification support only if the existing architecture supports it.
+
+Do not add a new email provider just for this phase.
+
+## 13. Rust API
+
+Implement endpoints using existing Axum conventions.
+
+Suggested endpoints:
+
+### Shipments
+
+- GET /v1/shipments
+- POST /v1/shipments
+- GET /v1/shipments/{id}
+- PATCH /v1/shipments/{id}
+- POST /v1/shipments/{id}/archive
+
+### Shipment items
+
+- GET /v1/shipments/{id}/items
+- POST /v1/shipments/{id}/items
+- PATCH /v1/shipments/{id}/items/{item_id}
+- DELETE /v1/shipments/{id}/items/{item_id}
+
+### Milestones
+
+- GET /v1/shipments/{id}/events
+- POST /v1/shipments/{id}/events
+- POST /v1/shipments/{id}/status
+
+### Documents
+
+- GET /v1/shipments/{id}/documents
+- POST /v1/shipments/{id}/documents
+
+Reuse existing document endpoints wherever possible.
+
+### Exceptions
+
+- GET /v1/shipments/{id}/exceptions
+- POST /v1/shipments/{id}/exceptions
+- PATCH /v1/shipments/{id}/exceptions/{exception_id}
+
+### Costs
+
+- GET /v1/shipments/{id}/costs
+- POST /v1/shipments/{id}/costs
+- PATCH /v1/shipments/{id}/costs/{cost_id}
+
+These are suggested routes. Follow existing API conventions and avoid duplicate functionality.
+
+Requirements:
+
+- Verify authenticated user.
+- Verify organisation membership.
+- Verify access to the associated Purchase Order.
+- Verify project and shipment permissions.
+- Validate status transitions.
+- Validate quantities against outstanding order quantities.
+- Use decimal-safe monetary values.
+- Enforce tenant isolation.
+- Use transactions for related multi-record changes.
+- Return structured errors.
+- Support pagination and filtering.
+
+Do not trust organisation IDs or Purchase Order IDs supplied by the frontend without verifying access.
+
+## 14. Frontend: Shipment workspace
+
+Add a Shipment section to the existing TradeBridge workspace.
+
+Do not create a separate application.
+
+### Shipment list
+
+Display:
+
+- Shipment reference.
+- Related Purchase Order.
+- Buyer.
+- Supplier.
+- Transport mode.
+- Origin.
+- Destination.
+- Estimated arrival.
+- Current status.
+- Last updated.
+
+Include:
+
+- Search.
+- Status filter.
+- Transport mode filter.
+- Date filtering where useful.
+
+### Shipment creation
+
+Allow authorised users to create a shipment from an existing Purchase Order.
+
+Prefill available information from the PO.
+
+Allow users to:
+
+- Select Purchase Order.
+- Define shipment quantity.
+- Select transport mode.
+- Add origin and destination.
+- Enter carrier details.
+- Add tracking references.
+- Add estimated dates.
+- Save as draft.
+
+Do not force users to fill in unavailable transport information.
+
+### Shipment detail
+
+Create a clear detail page with:
+
+- Shipment overview.
+- Current status.
+- Tracking reference.
+- Origin and destination.
+- Estimated and actual dates.
+- Related Purchase Order.
+- Shipment quantities.
+- Carrier information.
+- Milestone timeline.
+- Documents.
+- Costs.
+- Exceptions.
+- Activity history.
+
+### Tracking timeline
+
+Display milestones chronologically.
+
+For every event, show:
+
+- Event name.
+- Event time.
+- Location, if supplied.
+- Description.
+- Event source.
+
+Distinguish manually entered events from carrier-reported events.
+
+### Exception management
+
+Provide a clear interface to:
+
+- Report an exception.
+- Assign an action where supported.
+- Update resolution status.
+- Add resolution notes.
+- View historical exceptions.
+
+### Dashboard integration
+
+If an existing dashboard exists, add only useful shipment summaries:
+
+- Shipments in transit.
+- Arriving soon.
+- Open exceptions.
+- Recently delivered.
+
+Do not create fake analytics or duplicate dashboards.
+
+## 15. Security and multi-tenant permissions
+
+A shipment can involve multiple organisations.
+
+Implement explicit permissions.
+
+At minimum:
+
+- Buyer organisation can view shipments associated with its Purchase Orders.
+- Supplier organisation can view shipments associated with its Purchase Orders where sharing is permitted.
+- Only authorised users can create shipments.
+- Only authorised users can update shipment milestones.
+- Only authorised users can modify shipment costs.
+- Only authorised users can resolve exceptions.
+- Users cannot access unrelated organisations' shipments.
+- Documents inherit access from the shipment and underlying document permissions.
+
+Do not rely solely on frontend hiding.
+
+Enforce access in Rust and database policies.
+
+Test access by changing UUIDs and attempting cross-organisation requests.
+
+## 16. Testing
+
+Add tests covering:
+
+### Shipment creation
+- Create shipment from an authorised Purchase Order.
+- Reject access to an unrelated Purchase Order.
+- Support multiple partial shipments if implemented.
+- Validate shipped quantities.
+
+### Status and milestones
+- Valid status transitions.
+- Invalid transitions rejected.
+- Manual events correctly identified.
+- Event history preserved.
+- User cannot impersonate a carrier event.
+
+### Documents
+- Shipment document linking.
+- Private document access.
+- Cross-organisation document access denied.
+
+### Costs
+- Currency preserved.
+- Estimated and actual costs distinguished.
+- Missing costs not treated as zero.
+
+### Exceptions
+- Exception creation.
+- Severity validation.
+- Resolution updates.
+- Unauthorised changes rejected.
+
+### Security
+- Buyer and supplier permissions.
+- Unrelated organisation access denied.
+- Cross-tenant API requests rejected.
+- Document access restricted correctly.
+
+### Regression
+- Existing Purchase Order tests pass.
+- Existing document tests pass.
+- Existing product, tariff, origin and compliance tests pass.
+
+## 17. Documentation
+
+Update:
+
+- README.
+- CLAUDE.md if conventions change.
+- Architecture documentation.
+- Database documentation.
+- API documentation.
+- Shipment workflow instructions.
+- Supported transport modes.
+- Manual tracking instructions.
+- Carrier adapter interface documentation.
+
+Clearly explain which features are manual and which are externally verified.
+
+## 18. Strict anti-bloat rules
+
+Do not introduce:
+
+- Redis.
+- Kafka.
+- NATS.
+- Qdrant.
+- Vector databases.
+- LangChain.
+- LlamaIndex.
+- Kubernetes.
+- Microservices.
+- A separate logistics application.
+- A second document system.
+- A new authentication system.
+- Payment processing.
+- Full freight-forwarding ERP.
+- Speculative carrier API integrations.
+
+Do not refactor unrelated modules.
+
+Keep implementation small and maintainable.
+
+## 19. Completion requirements
+
+Before declaring Phase 9 complete:
+
+1. Run all existing tests.
+2. Run all new tests.
+3. Run frontend lint and type checks.
+4. Run Rust formatting and checks.
+5. Validate database migrations.
+6. Create a shipment from a real development Purchase Order.
+7. Record and display shipment milestones.
+8. Test partial shipment handling if implemented.
+9. Attach and retrieve a shipment document.
+10. Test exception reporting.
+11. Test shipment cost recording.
+12. Verify buyer and supplier permissions.
+13. Verify previous modules still work.
+
+Do not claim carrier integration works unless a real provider has been configured and tested.
+
+Do not claim customs clearance is verified unless supported by an authoritative integration.
+
+Provide a final implementation report containing:
+
+- Features implemented.
+- Database migrations.
+- API endpoints.
+- Frontend pages and components.
+- Shipment workflow.
+- Tracking integration status.
+- Document integration.
+- Security and permissions.
+- Tests and results.
+- Known limitations.
+- Local testing instructions.
+
+## STOP AFTER PHASE 9
+
+Do not start payments, accounting, freight booking, customs filing or additional modules.
+
+Wait for approval before proceeding to Phase 10.
