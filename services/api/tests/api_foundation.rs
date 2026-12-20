@@ -26,7 +26,12 @@ fn test_app() -> axum::Router {
 async fn health_returns_ok() {
     let app = test_app();
     let response = app
-        .oneshot(Request::builder().uri("/health").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
 

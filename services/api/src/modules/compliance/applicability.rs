@@ -37,7 +37,10 @@ pub fn evaluate_requirement_applicability(
         if attrs.assessment_date < eff_from {
             return EvaluatedRequirement {
                 status: ApplicabilityStatus::NotApplicable,
-                reason: format!("Regulation not yet effective on {} (effective from {}).", attrs.assessment_date, eff_from),
+                reason: format!(
+                    "Regulation not yet effective on {} (effective from {}).",
+                    attrs.assessment_date, eff_from
+                ),
                 missing_information: vec![],
             };
         }
@@ -157,7 +160,8 @@ pub fn evaluate_requirement_applicability(
 
     EvaluatedRequirement {
         status: ApplicabilityStatus::Applicable,
-        reason: "General EU market requirement applies for the destination jurisdiction and date.".into(),
+        reason: "General EU market requirement applies for the destination jurisdiction and date."
+            .into(),
         missing_information: vec![],
     }
 }
@@ -186,7 +190,11 @@ pub fn legacy_check(input: &LegacyComplianceCheckInput) -> Vec<LegacyComplianceI
         LegacyComplianceItem {
             code: "EU_1007_2011_FIBRE_LABEL",
             title: "Textile Fibre Composition & Language Labelling",
-            applicability: if input.textile_fibre_pct >= 80.0 { "MANDATORY" } else { "REQUIRES_VERIFICATION" },
+            applicability: if input.textile_fibre_pct >= 80.0 {
+                "MANDATORY"
+            } else {
+                "REQUIRES_VERIFICATION"
+            },
             rationale: format!("Applies to products with >= 80% textile fibres placed in {dest}."),
             source: "Regulation (EU) No 1007/2011",
         },
@@ -210,7 +218,8 @@ pub fn legacy_check(input: &LegacyComplianceCheckInput) -> Vec<LegacyComplianceI
             code: "REACH_NICKEL_RELEASE",
             title: "Nickel Release Testing for Metal Trims",
             applicability: "CONDITIONAL",
-            rationale: "Metal trims in prolonged skin contact are subject to REACH Entry 27.".to_string(),
+            rationale: "Metal trims in prolonged skin contact are subject to REACH Entry 27."
+                .to_string(),
             source: "Regulation (EC) No 1907/2006 (Entry 27)",
         });
     }

@@ -29,15 +29,19 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/notifications/{id}/read",
-            post(|s: State<AppState>, u: AuthUser, p: Path<Uuid>| async move {
-                notifications::mark_read_state(s, u, p, true).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<Uuid>| async move {
+                    notifications::mark_read_state(s, u, p, true).await
+                },
+            ),
         )
         .route(
             "/v1/notifications/{id}/unread",
-            post(|s: State<AppState>, u: AuthUser, p: Path<Uuid>| async move {
-                notifications::mark_read_state(s, u, p, false).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<Uuid>| async move {
+                    notifications::mark_read_state(s, u, p, false).await
+                },
+            ),
         )
         .route(
             "/v1/notification-preferences",
@@ -53,21 +57,27 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/organisations/{org_id}/tasks/{task_id}/complete",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                tasks::transition_task(s, u, p, TaskStatus::Completed).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    tasks::transition_task(s, u, p, TaskStatus::Completed).await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/tasks/{task_id}/reopen",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                tasks::transition_task(s, u, p, TaskStatus::Open).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    tasks::transition_task(s, u, p, TaskStatus::Open).await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/tasks/{task_id}/cancel",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                tasks::transition_task(s, u, p, TaskStatus::Cancelled).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    tasks::transition_task(s, u, p, TaskStatus::Cancelled).await
+                },
+            ),
         )
         .route(
             "/v1/internal/scheduler/run",

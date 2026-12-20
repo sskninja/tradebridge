@@ -519,7 +519,13 @@ pub async fn preview_import(
     }
 
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(PreviewImportResponse { job, errors: error_rows })))
+    Ok((
+        StatusCode::CREATED,
+        Json(PreviewImportResponse {
+            job,
+            errors: error_rows,
+        }),
+    ))
 }
 
 pub async fn commit_import(
@@ -663,7 +669,10 @@ pub async fn get_import_errors(
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/v1/trade-data/sources", get(list_official_sources))
-        .route("/v1/trade-data/dataset-versions", get(list_dataset_versions))
+        .route(
+            "/v1/trade-data/dataset-versions",
+            get(list_dataset_versions),
+        )
         .route(
             "/v1/internal/data-admin/sources",
             post(create_official_source),
@@ -684,10 +693,7 @@ pub fn router() -> Router<AppState> {
             "/v1/internal/data-admin/dataset-versions",
             post(create_dataset_version),
         )
-        .route(
-            "/v1/internal/data-admin/imports",
-            get(list_import_jobs),
-        )
+        .route("/v1/internal/data-admin/imports", get(list_import_jobs))
         .route(
             "/v1/internal/data-admin/imports/preview",
             post(preview_import),

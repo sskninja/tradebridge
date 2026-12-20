@@ -132,7 +132,9 @@ pub fn calculate_tariff(
             quota_note: None,
             exclusion_note: None,
             source_reference: None,
-            message: "Verified tariff data is not yet available for this CN code and shipment date.".into(),
+            message:
+                "Verified tariff data is not yet available for this CN code and shipment date."
+                    .into(),
         };
     };
 
@@ -149,7 +151,9 @@ pub fn calculate_tariff(
             quota_note: rec.quota_note.clone(),
             exclusion_note: rec.exclusion_note.clone(),
             source_reference: Some(rec.source_reference.clone()),
-            message: "FTA legal status is not yet verified for the shipment date; MFN rate applies.".into(),
+            message:
+                "FTA legal status is not yet verified for the shipment date; MFN rate applies."
+                    .into(),
         };
     };
 
@@ -184,7 +188,8 @@ pub fn calculate_tariff(
             quota_note: rec.quota_note.clone(),
             exclusion_note: rec.exclusion_note.clone(),
             source_reference: Some(rec.source_reference.clone()),
-            message: "FTA preferential rate or staging rule is unavailable for this CN code.".into(),
+            message: "FTA preferential rate or staging rule is unavailable for this CN code."
+                .into(),
         };
     };
 
@@ -197,7 +202,8 @@ pub fn calculate_tariff(
     let message = if origin_verified {
         "Deterministic MFN and FTA preferential rates calculated from verified schedules.".into()
     } else {
-        "Preferential FTA rate requires verified Rules of Origin eligibility before claiming.".into()
+        "Preferential FTA rate requires verified Rules of Origin eligibility before claiming."
+            .into()
     };
 
     TariffCalculationResponse {
@@ -237,7 +243,11 @@ async fn calculate_tariff_handler(
     user: AuthUser,
     Json(req): Json<CalculateTariffRequest>,
 ) -> Result<Json<TariffCalculationResponse>, AppError> {
-    let cn_clean = req.eu_cn_code.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let cn_clean = req
+        .eu_cn_code
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     if cn_clean.map(|s| s.len() < 8).unwrap_or(true) {
         return Ok(Json(calculate_tariff(
             cn_clean,

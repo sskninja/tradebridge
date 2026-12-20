@@ -143,7 +143,9 @@ pub async fn lookup_tariff(
             staging_category: r.staging_category,
             verification_status: r.verification_status,
             source: TariffSourceInfo {
-                source_name: r.source_name.unwrap_or_else(|| "Official Tariff Schedule".into()),
+                source_name: r
+                    .source_name
+                    .unwrap_or_else(|| "Official Tariff Schedule".into()),
                 source_url: r.source_url.unwrap_or_default(),
                 jurisdiction: r.jurisdiction,
                 notes: None,

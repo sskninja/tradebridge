@@ -253,10 +253,7 @@ pub fn validate_role_change(
     Ok(())
 }
 
-pub fn validate_member_removal(
-    caller_role: OrgRole,
-    target_role: OrgRole,
-) -> Result<(), AppError> {
+pub fn validate_member_removal(caller_role: OrgRole, target_role: OrgRole) -> Result<(), AppError> {
     if !caller_role.can_manage_members() {
         return Err(AppError::Forbidden(
             "only OWNER or ADMIN can remove members".into(),
@@ -478,7 +475,11 @@ async fn update_organisation(
     .bind(req.name.as_deref().map(str::trim).filter(|s| !s.is_empty()))
     .bind(req.legal_name.as_deref().map(str::trim))
     .bind(req.org_type.map(|t| t.as_str()))
-    .bind(req.country_code.as_deref().map(|c| c.trim().to_ascii_uppercase()))
+    .bind(
+        req.country_code
+            .as_deref()
+            .map(|c| c.trim().to_ascii_uppercase()),
+    )
     .bind(req.business_email.as_deref().map(str::trim))
     .bind(req.website.as_deref().map(str::trim))
     .bind(req.iec_code.as_deref().map(str::trim))
@@ -515,10 +516,12 @@ async fn delete_organisation(
         ));
     }
 
-    sqlx::query("update public.organisations set archived_at = now(), updated_at = now() where id = $1")
-        .bind(org_id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "update public.organisations set archived_at = now(), updated_at = now() where id = $1",
+    )
+    .bind(org_id)
+    .execute(&mut *tx)
+    .await?;
 
     record_audit(
         &mut tx,
@@ -686,18 +689,22 @@ async fn leave_organisation(
     let mut tx = begin_authed_tx(pool, &user).await?;
     let _ = get_caller_role(&mut tx, org_id, user.user_id).await?;
 
-    sqlx::query("delete from public.organisation_members where organisation_id = $1 and user_id = $2")
-        .bind(org_id)
-        .bind(user.user_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| {
-            if e.to_string().contains("LAST_ACTIVE_OWNER") {
-                AppError::BadRequest("last active OWNER cannot leave without transferring ownership".into())
-            } else {
-                AppError::Database(e)
-            }
-        })?;
+    sqlx::query(
+        "delete from public.organisation_members where organisation_id = $1 and user_id = $2",
+    )
+    .bind(org_id)
+    .bind(user.user_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| {
+        if e.to_string().contains("LAST_ACTIVE_OWNER") {
+            AppError::BadRequest(
+                "last active OWNER cannot leave without transferring ownership".into(),
+            )
+        } else {
+            AppError::Database(e)
+        }
+    })?;
 
     record_audit(
         &mut tx,
@@ -756,10 +763,11 @@ async fn create_invitation(
         ));
     }
 
-    let org_name: String = sqlx::query_scalar("select name from public.organisations where id = $1")
-        .bind(org_id)
-        .fetch_one(&mut *tx)
-        .await?;
+    let org_name: String =
+        sqlx::query_scalar("select name from public.organisations where id = $1")
+            .bind(org_id)
+            .fetch_one(&mut *tx)
+            .await?;
 
     let (raw_token, token_hash) = generate_invite_token();
     let expires_at = Utc::now() + Duration::days(7);
@@ -854,18 +862,25 @@ async fn accept_invitation(
     let pool = require_pool(&state.db)?;
     let mut tx = begin_authed_tx(pool, &user).await?;
 
-    let row: Option<(Uuid, Uuid, String, String, DateTime<Utc>, Option<DateTime<Utc>>, Option<DateTime<Utc>>)> =
-        sqlx::query_as(
-            r#"
+    let row: Option<(
+        Uuid,
+        Uuid,
+        String,
+        String,
+        DateTime<Utc>,
+        Option<DateTime<Utc>>,
+        Option<DateTime<Utc>>,
+    )> = sqlx::query_as(
+        r#"
             select id, organisation_id, email, role, expires_at, accepted_at, revoked_at
             from public.organisation_invitations
             where token_hash = $1
             for update
             "#,
-        )
-        .bind(&token_hash)
-        .fetch_optional(&mut *tx)
-        .await?;
+    )
+    .bind(&token_hash)
+    .fetch_optional(&mut *tx)
+    .await?;
 
     let (inv_id, org_id, inv_email, inv_role, expires_at, accepted_at, revoked_at) =
         row.ok_or_else(|| AppError::BadRequest("invalid invitation token".into()))?;
@@ -874,7 +889,9 @@ async fn accept_invitation(
         return Err(AppError::BadRequest("invitation has been revoked".into()));
     }
     if accepted_at.is_some() {
-        return Err(AppError::BadRequest("invitation has already been used".into()));
+        return Err(AppError::BadRequest(
+            "invitation has already been used".into(),
+        ));
     }
     if expires_at < Utc::now() {
         return Err(AppError::BadRequest("invitation has expired".into()));
@@ -969,7 +986,10 @@ async fn revoke_invitation(
 
 pub fn router() -> Router<AppState> {
     let v1 = Router::new()
-        .route("/v1/organisations", get(list_organisations).post(create_organisation))
+        .route(
+            "/v1/organisations",
+            get(list_organisations).post(create_organisation),
+        )
         .route(
             "/v1/organisations/{org_id}",
             get(get_organisation)

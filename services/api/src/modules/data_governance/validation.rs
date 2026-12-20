@@ -89,11 +89,10 @@ pub fn validate_date_range(
 }
 
 pub fn parse_tariff_csv(raw_csv: &str) -> Result<Vec<TariffImportRow>, String> {
-    let mut lines = raw_csv
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty());
-    let header_line = lines.next().ok_or_else(|| "Empty CSV payload".to_string())?;
+    let mut lines = raw_csv.lines().map(str::trim).filter(|l| !l.is_empty());
+    let header_line = lines
+        .next()
+        .ok_or_else(|| "Empty CSV payload".to_string())?;
     let headers: Vec<&str> = header_line.split(',').map(str::trim).collect();
     if !headers.contains(&"classification_system") || !headers.contains(&"classification_code") {
         return Err("CSV header must include classification_system and classification_code".into());
@@ -149,7 +148,11 @@ pub fn validate_import_rows(rows: &[TariffImportRow]) -> ImportPreviewSummary {
             continue;
         }
         if row.origin_country.trim().len() != 2
-            || !row.origin_country.trim().chars().all(|c| c.is_ascii_alphabetic())
+            || !row
+                .origin_country
+                .trim()
+                .chars()
+                .all(|c| c.is_ascii_alphabetic())
         {
             errors.push(RowValidationError {
                 row_number: row_num,
@@ -168,9 +171,7 @@ pub fn validate_import_rows(rows: &[TariffImportRow]) -> ImportPreviewSummary {
             });
             continue;
         }
-        if let Err(msg) =
-            validate_date_range(&row.effective_from, row.effective_to.as_deref())
-        {
+        if let Err(msg) = validate_date_range(&row.effective_from, row.effective_to.as_deref()) {
             errors.push(RowValidationError {
                 row_number: row_num,
                 field_name: Some("effective_from".into()),
@@ -206,8 +207,8 @@ pub fn validate_import_rows(rows: &[TariffImportRow]) -> ImportPreviewSummary {
                 row_number: row_num,
                 field_name: None,
                 error_code: "DUPLICATE_IN_BATCH".into(),
-                error_message: "Duplicate classification/corridor/effective_from key in import batch"
-                    .into(),
+                error_message:
+                    "Duplicate classification/corridor/effective_from key in import batch".into(),
             });
             continue;
         }

@@ -262,8 +262,8 @@ pub async fn test_formula(
     .ok_or_else(|| AppError::NotFound("Formula not found".into()))?;
 
     let vars: Vec<String> = serde_json::from_value(formula.input_variables).unwrap_or_default();
-    let result = evaluate_formula(&formula.expression, &vars, &req.inputs)
-        .map_err(AppError::BadRequest)?;
+    let result =
+        evaluate_formula(&formula.expression, &vars, &req.inputs).map_err(AppError::BadRequest)?;
 
     let published: Option<(String, serde_json::Value)> = sqlx::query_as(
         r#"
@@ -571,15 +571,19 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/organisations/{org_id}/formulas/{formula_id}/submit-review",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                transition_formula(s, u, p, "IN_REVIEW").await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    transition_formula(s, u, p, "IN_REVIEW").await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/formulas/{formula_id}/publish",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                transition_formula(s, u, p, "PUBLISHED").await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    transition_formula(s, u, p, "PUBLISHED").await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/business-rules",

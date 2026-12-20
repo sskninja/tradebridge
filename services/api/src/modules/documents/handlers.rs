@@ -324,7 +324,12 @@ pub async fn update_document(
     )
     .bind(doc_id)
     .bind(org_id)
-    .bind(req.display_name.as_deref().map(str::trim).filter(|s| !s.is_empty()))
+    .bind(
+        req.display_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
+    )
     .bind(req.document_type.map(|t| t.as_str()))
     .fetch_optional(&mut *tx)
     .await?
@@ -527,11 +532,13 @@ pub async fn run_extraction(
         ExtractionOutcomeStatus::Failed => "FAILED",
     };
 
-    sqlx::query("update public.documents set processing_status = $2, updated_at = now() where id = $1")
-        .bind(doc_id)
-        .bind(doc_status)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "update public.documents set processing_status = $2, updated_at = now() where id = $1",
+    )
+    .bind(doc_id)
+    .bind(doc_status)
+    .execute(&mut *tx)
+    .await?;
 
     let extraction = sqlx::query_as::<_, DocumentExtractionView>(
         r#"

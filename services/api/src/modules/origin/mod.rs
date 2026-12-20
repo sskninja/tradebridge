@@ -14,7 +14,10 @@ use crate::AppState;
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/v1/trade-intelligence/origin-rules", get(rules::list_origin_rules))
+        .route(
+            "/v1/trade-intelligence/origin-rules",
+            get(rules::list_origin_rules),
+        )
         .route(
             "/v1/organisations/{org_id}/products/{product_id}/processing-steps",
             get(processing::list_processing_steps).post(processing::create_processing_step),

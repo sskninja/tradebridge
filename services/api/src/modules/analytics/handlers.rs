@@ -325,7 +325,8 @@ async fn build_report_data(
             ))
         }
         _ => Err(AppError::BadRequest(
-            "unsupported report_type; use projects, purchase-orders, shipments, or documents".into(),
+            "unsupported report_type; use projects, purchase-orders, shipments, or documents"
+                .into(),
         )),
     }
 }

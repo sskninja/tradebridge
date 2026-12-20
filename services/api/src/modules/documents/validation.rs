@@ -58,7 +58,9 @@ pub fn validate_file_metadata(
     }
 
     if !ALLOWED_MIME_TYPES.contains(&mime_type) {
-        return Err(AppError::BadRequest("unsupported document MIME type".into()));
+        return Err(AppError::BadRequest(
+            "unsupported document MIME type".into(),
+        ));
     }
 
     let max_bytes = max_document_bytes();

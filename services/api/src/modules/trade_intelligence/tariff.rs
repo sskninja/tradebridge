@@ -76,10 +76,14 @@ pub fn evaluate_tariff_lookup(
         .collect();
 
     if active_mfn.len() > 1 {
-        warnings.push("Conflicting MFN tariff records found for this date; manual review required.".into());
+        warnings.push(
+            "Conflicting MFN tariff records found for this date; manual review required.".into(),
+        );
     }
     if active_fta.len() > 1 {
-        warnings.push("Conflicting FTA tariff records found for this date; manual review required.".into());
+        warnings.push(
+            "Conflicting FTA tariff records found for this date; manual review required.".into(),
+        );
     }
 
     let mfn_chosen = active_mfn.first().copied();
@@ -116,8 +120,14 @@ pub fn evaluate_tariff_lookup(
 
     let (preferential_applicable_now, effective_date) = match agreement {
         Some(ctx) => {
-            let date_ok = ctx.effective_date.map(|d| calculation_date >= d).unwrap_or(false);
-            (ctx.legal_status.is_preferential_active() && date_ok, ctx.effective_date)
+            let date_ok = ctx
+                .effective_date
+                .map(|d| calculation_date >= d)
+                .unwrap_or(false);
+            (
+                ctx.legal_status.is_preferential_active() && date_ok,
+                ctx.effective_date,
+            )
         }
         None => (false, None),
     };
@@ -141,7 +151,8 @@ pub fn evaluate_tariff_lookup(
     }
 
     if mfn_chosen.is_none() && fta_chosen.is_none() {
-        warnings.push("No verified tariff records found for this classification code and date.".into());
+        warnings
+            .push("No verified tariff records found for this classification code and date.".into());
         return TariffLookupResponse {
             status: TariffResultStatus::DataUnavailable,
             classification_system: classification_system.to_string(),
@@ -161,7 +172,10 @@ pub fn evaluate_tariff_lookup(
 
     let status = if let Some(ctx) = agreement {
         if !ctx.legal_status.is_preferential_active()
-            || !ctx.effective_date.map(|d| calculation_date >= d).unwrap_or(false)
+            || !ctx
+                .effective_date
+                .map(|d| calculation_date >= d)
+                .unwrap_or(false)
         {
             warnings.push(
                 "FTA is not yet in force or provisionally applied for this date; preferential rate is not currently claimable.".into(),

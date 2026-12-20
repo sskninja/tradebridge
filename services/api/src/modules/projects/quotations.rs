@@ -88,8 +88,8 @@ pub async fn create_quotation(
     .fetch_optional(&mut *tx)
     .await?;
 
-    let (project_id, buyer_org_id, supplier_org_id) = rfq_info
-        .ok_or_else(|| AppError::Forbidden("RFQ not shared with this supplier".into()))?;
+    let (project_id, buyer_org_id, supplier_org_id) =
+        rfq_info.ok_or_else(|| AppError::Forbidden("RFQ not shared with this supplier".into()))?;
 
     let currency = req.currency.as_deref().unwrap_or("EUR");
     let mut total = 0.0_f64;
@@ -222,9 +222,22 @@ pub async fn compare_quotations(
     let pool = require_pool(&state.db)?;
     let mut tx = begin_authed_tx(pool, &user).await?;
 
-    let rows: Vec<(Uuid, String, Uuid, Option<String>, String, f64, Option<f64>, Option<String>, Option<String>, Option<i32>, Option<i32>, Option<NaiveDate>, String)> =
-        sqlx::query_as(
-            r#"
+    let rows: Vec<(
+        Uuid,
+        String,
+        Uuid,
+        Option<String>,
+        String,
+        f64,
+        Option<f64>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<NaiveDate>,
+        String,
+    )> = sqlx::query_as(
+        r#"
             select q.id, q.quotation_reference, q.supplier_organisation_id, o.name,
                    q.currency, q.total_amount::float8, q.shipping_estimate::float8,
                    q.incoterm, q.payment_terms, q.lead_time_days, q.moq, q.valid_until, q.status
@@ -233,11 +246,11 @@ pub async fn compare_quotations(
             where q.project_id = $1 and q.buyer_organisation_id = $2 and q.status <> 'DRAFT'
             order by q.created_at desc
             "#,
-        )
-        .bind(project_id)
-        .bind(org_id)
-        .fetch_all(&mut *tx)
-        .await?;
+    )
+    .bind(project_id)
+    .bind(org_id)
+    .fetch_all(&mut *tx)
+    .await?;
 
     tx.commit().await?;
 

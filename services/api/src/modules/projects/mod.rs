@@ -40,15 +40,19 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/organisations/{org_id}/supplier-invitations/{inv_id}/accept",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                projects::respond_invitation(s, u, p, true).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    projects::respond_invitation(s, u, p, true).await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/supplier-invitations/{inv_id}/decline",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                projects::respond_invitation(s, u, p, false).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    projects::respond_invitation(s, u, p, false).await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/trade-projects/{project_id}/rfqs",
@@ -68,15 +72,19 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/organisations/{org_id}/quotations/{quotation_id}/accept",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                quotations::accept_or_reject_quotation(s, u, p, true).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    quotations::accept_or_reject_quotation(s, u, p, true).await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/quotations/{quotation_id}/reject",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                quotations::accept_or_reject_quotation(s, u, p, false).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    quotations::accept_or_reject_quotation(s, u, p, false).await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/trade-projects/{project_id}/quotation-comparison",
@@ -84,19 +92,30 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/organisations/{org_id}/trade-projects/{project_id}/purchase-orders",
-            get(purchase_orders::list_purchase_orders)
-                .post(purchase_orders::create_purchase_order),
+            get(purchase_orders::list_purchase_orders).post(purchase_orders::create_purchase_order),
         )
         .route(
             "/v1/organisations/{org_id}/purchase-orders/{po_id}/issue",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                purchase_orders::transition_purchase_order(s, u, p, PoStatus::Issued, false).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    purchase_orders::transition_purchase_order(s, u, p, PoStatus::Issued, false)
+                        .await
+                },
+            ),
         )
         .route(
             "/v1/organisations/{org_id}/purchase-orders/{po_id}/acknowledge",
-            post(|s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
-                purchase_orders::transition_purchase_order(s, u, p, PoStatus::Acknowledged, true).await
-            }),
+            post(
+                |s: State<AppState>, u: AuthUser, p: Path<(Uuid, Uuid)>| async move {
+                    purchase_orders::transition_purchase_order(
+                        s,
+                        u,
+                        p,
+                        PoStatus::Acknowledged,
+                        true,
+                    )
+                    .await
+                },
+            ),
         )
 }

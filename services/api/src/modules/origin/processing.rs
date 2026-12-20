@@ -71,10 +71,8 @@ pub async fn create_processing_step(
     if req.process_name.trim().is_empty() {
         return Err(AppError::BadRequest("process_name is required".into()));
     }
-    let country = validate_optional_country(
-        req.performed_in_country.as_deref(),
-        "performed_in_country",
-    )?;
+    let country =
+        validate_optional_country(req.performed_in_country.as_deref(), "performed_in_country")?;
 
     let pool = require_pool(&state.db)?;
     let mut tx = begin_authed_tx(pool, &user).await?;
@@ -109,10 +107,8 @@ pub async fn update_processing_step(
     Path((org_id, product_id, step_id)): Path<(Uuid, Uuid, Uuid)>,
     Json(req): Json<UpdateProcessingStepRequest>,
 ) -> Result<Json<ProcessingStep>, AppError> {
-    let country = validate_optional_country(
-        req.performed_in_country.as_deref(),
-        "performed_in_country",
-    )?;
+    let country =
+        validate_optional_country(req.performed_in_country.as_deref(), "performed_in_country")?;
     let pool = require_pool(&state.db)?;
     let mut tx = begin_authed_tx(pool, &user).await?;
 

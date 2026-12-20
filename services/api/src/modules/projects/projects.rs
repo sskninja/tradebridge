@@ -130,12 +130,25 @@ pub async fn create_project(
         "#,
     )
     .bind(org_id)
-    .bind(req.project_reference.as_deref().map(str::trim).filter(|s| !s.is_empty()))
+    .bind(
+        req.project_reference
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
+    )
     .bind(req.title.trim())
     .bind(req.project_type.as_deref().unwrap_or("SOURCING"))
     .bind(&req.trade_direction)
-    .bind(req.source_country.as_deref().map(|s| s.trim().to_ascii_uppercase()))
-    .bind(req.destination_country.as_deref().map(|s| s.trim().to_ascii_uppercase()))
+    .bind(
+        req.source_country
+            .as_deref()
+            .map(|s| s.trim().to_ascii_uppercase()),
+    )
+    .bind(
+        req.destination_country
+            .as_deref()
+            .map(|s| s.trim().to_ascii_uppercase()),
+    )
     .bind(req.currency.as_deref().unwrap_or("EUR"))
     .bind(req.target_delivery_date)
     .bind(user.user_id)

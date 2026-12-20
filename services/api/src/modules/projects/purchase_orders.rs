@@ -53,8 +53,10 @@ pub async fn create_purchase_order(
     .fetch_optional(&mut *tx)
     .await?;
 
-    let (supplier_org_id, currency, total_amount, incoterm, payment_terms) = quote
-        .ok_or_else(|| AppError::BadRequest("accepted quotation not found for this project".into()))?;
+    let (supplier_org_id, currency, total_amount, incoterm, payment_terms) =
+        quote.ok_or_else(|| {
+            AppError::BadRequest("accepted quotation not found for this project".into())
+        })?;
 
     let snapshot = serde_json::json!({
         "quotation_id": req.quotation_id,

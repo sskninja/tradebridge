@@ -262,7 +262,10 @@ pub struct UpdateClassificationRequest {
     pub notes: Option<String>,
 }
 
-pub fn validate_optional_iso_country(code: Option<&str>, field: &str) -> Result<Option<String>, AppError> {
+pub fn validate_optional_iso_country(
+    code: Option<&str>,
+    field: &str,
+) -> Result<Option<String>, AppError> {
     let Some(raw) = code.map(str::trim).filter(|s| !s.is_empty()) else {
         return Ok(None);
     };
@@ -341,7 +344,10 @@ pub fn compute_product_completeness(
         missing.push("Description");
     }
 
-    if country_of_manufacture.map(|s| !s.trim().is_empty()).unwrap_or(false) {
+    if country_of_manufacture
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false)
+    {
         complete.push("Country of manufacture");
     } else {
         missing.push("Country of manufacture");
@@ -540,7 +546,8 @@ async fn create_product(
 
     let mut materials = Vec::with_capacity(req.materials.len());
     for m in req.materials {
-        let m_origin = validate_optional_iso_country(m.origin_country.as_deref(), "origin_country")?;
+        let m_origin =
+            validate_optional_iso_country(m.origin_country.as_deref(), "origin_country")?;
         let row = sqlx::query_as::<_, ProductMaterial>(
             r#"
             insert into public.product_materials
@@ -1354,7 +1361,10 @@ mod tests {
 
     #[test]
     fn classification_systems_stay_distinct_and_completeness_scores_accurately() {
-        assert_ne!(ClassificationSystem::ItcHs.as_str(), ClassificationSystem::EuCn.as_str());
+        assert_ne!(
+            ClassificationSystem::ItcHs.as_str(),
+            ClassificationSystem::EuCn.as_str()
+        );
         assert_eq!(ClassificationStatus::UserEntered.as_str(), "USER_ENTERED");
 
         let partial = compute_product_completeness("T-Shirt", "", Some("IN"), 1, 0, 0);

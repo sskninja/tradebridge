@@ -22,7 +22,10 @@ impl Config {
             if supabase_url.is_empty() {
                 String::new()
             } else {
-                format!("{}/auth/v1/.well-known/jwks.json", supabase_url.trim_end_matches('/'))
+                format!(
+                    "{}/auth/v1/.well-known/jwks.json",
+                    supabase_url.trim_end_matches('/')
+                )
             }
         });
 

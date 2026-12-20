@@ -15,8 +15,7 @@ use crate::{
 
 use super::{
     models::{
-        AssessmentResultRow, OriginAssessmentView, OriginEligibilityStatus,
-        TariffEligibilityStatus,
+        AssessmentResultRow, OriginAssessmentView, OriginEligibilityStatus, TariffEligibilityStatus,
     },
     validation::validate_country,
 };
@@ -115,7 +114,8 @@ pub fn evaluate_origin_rules(input: &DeterministicEvalInput) -> DeterministicEva
         checks.push((
             "EVIDENCE_COMPLETENESS",
             "INSUFFICIENT_INFORMATION",
-            "Mandatory material origin, processing, or supplier declaration inputs are missing.".into(),
+            "Mandatory material origin, processing, or supplier declaration inputs are missing."
+                .into(),
         ));
         OriginEligibilityStatus::InsufficientInformation
     } else {

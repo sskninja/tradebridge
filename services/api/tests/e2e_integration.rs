@@ -9,9 +9,7 @@ use tradebridge_api::{
     build_app,
     config::Config,
     modules::{
-        configuration::{
-            evaluator::evaluate_formula, rules::evaluate_business_rule,
-        },
+        configuration::{evaluator::evaluate_formula, rules::evaluate_business_rule},
         data_governance::validation::{
             is_supported_ad_valorem_duty, parse_tariff_csv, validate_classification_code,
             validate_date_range, validate_import_rows,
@@ -246,10 +244,6 @@ fn configuration_formula_evaluator_and_business_rules_are_deterministic_and_safe
 
     // Business rule threshold check
     let sample = serde_json::json!({ "quotation_total_cost": 15000.0 });
-    assert!(
-        evaluate_business_rule("quotation_total_cost", "GT", "10000", &sample).unwrap()
-    );
-    assert!(
-        !evaluate_business_rule("quotation_total_cost", "LT", "10000", &sample).unwrap()
-    );
+    assert!(evaluate_business_rule("quotation_total_cost", "GT", "10000", &sample).unwrap());
+    assert!(!evaluate_business_rule("quotation_total_cost", "LT", "10000", &sample).unwrap());
 }

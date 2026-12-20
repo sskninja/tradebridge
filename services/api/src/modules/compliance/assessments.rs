@@ -206,8 +206,8 @@ pub async fn evaluate_assessment(
     .fetch_optional(&mut *tx)
     .await?;
 
-    let (_product_id, assessment_date) =
-        assessment_row.ok_or_else(|| AppError::NotFound("compliance assessment not found".into()))?;
+    let (_product_id, assessment_date) = assessment_row
+        .ok_or_else(|| AppError::NotFound("compliance assessment not found".into()))?;
 
     let reqs = sqlx::query_as::<_, DbReqRow>(
         r#"

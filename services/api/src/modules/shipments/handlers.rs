@@ -187,9 +187,17 @@ pub async fn create_shipment(
     .bind(req.purchase_order_id)
     .bind(req.shipment_reference.trim())
     .bind(req.transport_mode.as_str())
-    .bind(req.origin_country.as_deref().map(|s| s.trim().to_ascii_uppercase()))
+    .bind(
+        req.origin_country
+            .as_deref()
+            .map(|s| s.trim().to_ascii_uppercase()),
+    )
     .bind(req.origin_location.as_deref().map(str::trim))
-    .bind(req.destination_country.as_deref().map(|s| s.trim().to_ascii_uppercase()))
+    .bind(
+        req.destination_country
+            .as_deref()
+            .map(|s| s.trim().to_ascii_uppercase()),
+    )
     .bind(req.destination_location.as_deref().map(str::trim))
     .bind(req.carrier_name.as_deref().map(str::trim))
     .bind(req.tracking_reference.as_deref().map(str::trim))

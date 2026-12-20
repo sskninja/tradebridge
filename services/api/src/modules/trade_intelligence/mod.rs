@@ -5,10 +5,7 @@ pub mod tariff;
 pub mod tariff_lookup;
 pub mod validation;
 
-use axum::{
-    routing::get,
-    Router,
-};
+use axum::{routing::get, Router};
 
 use crate::AppState;
 
