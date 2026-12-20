@@ -1,3 +1,4 @@
+pub mod analytics;
 pub mod compliance;
 pub mod countries;
 pub mod documents;
