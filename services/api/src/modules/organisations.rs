@@ -17,7 +17,7 @@ use crate::{
     error::AppError,
     modules::{
         countries::is_valid_iso_alpha2,
-        invitations_delivery::{DevInvitationDelivery, InvitationDelivery},
+        invitations_delivery::{send_org_created_email, DevInvitationDelivery, InvitationDelivery},
     },
     AppState,
 };
@@ -438,6 +438,9 @@ async fn create_organisation(
     .await?;
 
     tx.commit().await?;
+    if let Some(recipient) = org.business_email.as_deref().or(user.email.as_deref()) {
+        send_org_created_email(recipient, &org.name, &org.country_code);
+    }
     Ok((StatusCode::CREATED, Json(org)))
 }
 
