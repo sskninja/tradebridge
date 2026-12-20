@@ -2,12 +2,30 @@ use crate::error::AppError;
 
 pub const DEFAULT_MAX_DOCUMENT_BYTES: i64 = 25 * 1024 * 1024;
 
-pub const ALLOWED_EXTENSIONS: &[&str] = &["pdf", "png", "jpg", "jpeg", "csv", "xlsx"];
+pub const ALLOWED_EXTENSIONS: &[&str] = &[
+    "pdf", "png", "jpg", "jpeg", "webp", "gif", "avif", "bmp", "tif", "tiff", "heic", "heif",
+    "mp4", "mov", "webm", "mkv", "avi", "m4v", "ogv", "3gp", "csv", "xlsx",
+];
 
 pub const ALLOWED_MIME_TYPES: &[&str] = &[
     "application/pdf",
     "image/png",
     "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+    "image/bmp",
+    "image/tiff",
+    "image/heic",
+    "image/heif",
+    "video/mp4",
+    "video/quicktime",
+    "video/webm",
+    "video/x-matroska",
+    "video/x-msvideo",
+    "video/x-m4v",
+    "video/ogg",
+    "video/3gpp",
     "text/csv",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ];

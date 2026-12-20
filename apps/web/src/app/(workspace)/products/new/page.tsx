@@ -27,6 +27,12 @@ interface SpecDraft {
   unit: string;
 }
 
+interface MediaDraft {
+  file: File;
+  previewUrl: string;
+  isVideo: boolean;
+}
+
 export default function NewProductPage() {
   const router = useRouter();
   const { activeOrgId } = useActiveOrg();
@@ -40,27 +46,34 @@ export default function NewProductPage() {
   const [mfgCountry, setMfgCountry] = useState("");
   const [claimedOrigin, setClaimedOrigin] = useState("");
 
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [mediaItems, setMediaItems] = useState<MediaDraft[]>([]);
+  const [dragActive, setDragActive] = useState(false);
 
   const [materials, setMaterials] = useState<MaterialDraft[]>([]);
   const [specs, setSpecs] = useState<SpecDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  function handleImageSelect(file: File | null) {
-    if (!file) {
-      setImageFile(null);
-      setImagePreview(null);
-      return;
-    }
-    if (!["image/png", "image/jpeg"].includes(file.type)) {
-      setError("Product image must be a PNG or JPEG file.");
-      return;
-    }
+  function addMediaFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
     setError(null);
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+    const next: MediaDraft[] = [];
+    for (const file of Array.from(fileList)) {
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+      if (!isImage && !isVideo) {
+        setError(`Unsupported file type "${file.name}". Drop any image or video file.`);
+        continue;
+      }
+      next.push({
+        file,
+        previewUrl: URL.createObjectURL(file),
+        isVideo,
+      });
+    }
+    if (next.length > 0) {
+      setMediaItems((prev) => [...prev, ...next]);
+    }
   }
 
   async function submitProduct(status: "DRAFT" | "ACTIVE") {
@@ -114,25 +127,26 @@ export default function NewProductPage() {
         }
       );
 
-      if (imageFile) {
-        const storagePath = `${activeOrgId}/products/${res.product.id}/${Date.now()}-${imageFile.name}`;
+      for (const item of mediaItems) {
+        const file = item.file;
+        const storagePath = `${activeOrgId}/products/${res.product.id}/${Date.now()}-${file.name}`;
         const supabase = createClient();
         const { error: uploadErr } = await supabase.storage
           .from("trade-documents")
-          .upload(storagePath, imageFile, { upsert: false });
+          .upload(storagePath, file, { upsert: false });
 
         if (!uploadErr) {
           await apiFetch(`/v1/organisations/${activeOrgId}/documents`, {
             method: "POST",
             accessToken: token,
             body: JSON.stringify({
-              filename: imageFile.name,
-              display_name: `${name.trim()} — Product Image`,
+              filename: file.name,
+              display_name: `${name.trim()} — ${item.isVideo ? "Product Video" : "Product Image"}`,
               document_type: "PRODUCT_SPECIFICATION",
               product_id: res.product.id,
               storage_path: storagePath,
-              mime_type: imageFile.type,
-              size_bytes: imageFile.size,
+              mime_type: file.type || (item.isVideo ? "video/mp4" : "image/png"),
+              size_bytes: file.size,
             }),
           });
         }
@@ -229,45 +243,83 @@ export default function NewProductPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Product Image (Optional)</CardTitle>
+          <CardTitle>Product Media — Images &amp; Videos (Optional)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-medium hover:bg-[var(--muted)]">
-              <ImagePlus className="h-4 w-4" />
-              {imageFile ? "Change Image" : "Upload PNG or JPEG"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg"
-                className="hidden"
-                onChange={(e) =>
-                  handleImageSelect(e.target.files?.[0] ?? null)
-                }
-              />
-            </label>
-            {imageFile && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => handleImageSelect(null)}
-              >
-                <X className="h-3.5 w-3.5" />
-                Remove Image
-              </Button>
-            )}
-          </div>
-          {imagePreview && (
-            <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imagePreview}
-                alt="Product preview"
-                className="h-24 w-24 rounded-md border border-[var(--border)] object-cover"
-              />
-              <span className="text-xs text-[var(--muted-foreground)]">
-                {imageFile?.name}
-              </span>
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              addMediaFiles(e.dataTransfer.files);
+            }}
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${
+              dragActive
+                ? "border-[var(--accent)] bg-[var(--muted)]"
+                : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/50"
+            }`}
+          >
+            <ImagePlus className="h-6 w-6 text-[var(--muted-foreground)]" />
+            <span className="mt-2 text-xs font-medium">
+              Drag &amp; drop product images or videos here, or click to browse
+            </span>
+            <span className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+              Supports all image &amp; video formats (PNG, JPG, WEBP, GIF, AVIF, HEIC, MP4, MOV, WEBM, MKV, AVI, etc.)
+            </span>
+            <input
+              type="file"
+              multiple
+              accept="image/*,video/*"
+              className="hidden"
+              onChange={(e) => {
+                addMediaFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+
+          {mediaItems.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {mediaItems.map((item, idx) => (
+                <div
+                  key={`${item.file.name}-${idx}`}
+                  className="relative overflow-hidden rounded-md border border-[var(--border)] bg-[var(--background)] p-2"
+                >
+                  {item.isVideo ? (
+                    <video
+                      src={item.previewUrl}
+                      controls
+                      className="h-32 w-full rounded object-cover"
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={item.previewUrl}
+                      alt={item.file.name}
+                      className="h-32 w-full rounded object-cover"
+                    />
+                  )}
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <span className="truncate text-[11px] text-[var(--muted-foreground)]">
+                      {item.file.name}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Remove media"
+                      onClick={() =>
+                        setMediaItems((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="shrink-0 rounded p-0.5 text-rose-600 hover:bg-[var(--muted)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
