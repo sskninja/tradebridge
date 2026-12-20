@@ -194,14 +194,14 @@ pub fn legacy_check(input: &LegacyComplianceCheckInput) -> Vec<LegacyComplianceI
             code: "REACH_ANNEX_XVII",
             title: "REACH Chemical Restrictions",
             applicability: "MANDATORY",
-            rationale: "Applies to textile articles placed on the EU market.",
+            rationale: "Applies to textile articles placed on the EU market.".to_string(),
             source: "Regulation (EC) No 1907/2006 (REACH)",
         },
         LegacyComplianceItem {
             code: "GPSR_2023_988",
             title: "General Product Safety & EU Responsible Person",
             applicability: "MANDATORY",
-            rationale: "Requires batch traceability and EU Responsible Person details.",
+            rationale: "Requires batch traceability and EU Responsible Person details.".to_string(),
             source: "Regulation (EU) 2023/988 (GPSR)",
         },
     ];
@@ -210,7 +210,7 @@ pub fn legacy_check(input: &LegacyComplianceCheckInput) -> Vec<LegacyComplianceI
             code: "REACH_NICKEL_RELEASE",
             title: "Nickel Release Testing for Metal Trims",
             applicability: "CONDITIONAL",
-            rationale: "Metal trims in prolonged skin contact are subject to REACH Entry 27.",
+            rationale: "Metal trims in prolonged skin contact are subject to REACH Entry 27.".to_string(),
             source: "Regulation (EC) No 1907/2006 (Entry 27)",
         });
     }
