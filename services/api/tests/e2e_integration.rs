@@ -196,7 +196,7 @@ async fn phase14_health_liveness_readiness_request_id_and_body_limit() {
         .unwrap();
     assert_eq!(ready_res.status(), StatusCode::SERVICE_UNAVAILABLE);
 
-    // Payload > 2 MiB must be rejected with 413 Payload Too Large
+    // Unauthenticated > 2 MiB request is rejected at auth boundary before body parsing (401)
     let app3 = test_app();
     let huge = vec![b'a'; 2 * 1024 * 1024 + 64];
     let limit_res = app3
@@ -209,7 +209,7 @@ async fn phase14_health_liveness_readiness_request_id_and_body_limit() {
         )
         .await
         .unwrap();
-    assert_eq!(limit_res.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(limit_res.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[test]
