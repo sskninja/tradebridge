@@ -168,21 +168,22 @@ export default function NewProductPage() {
           .from("trade-documents")
           .upload(storagePath, file, { upsert: false });
 
-        if (!uploadErr) {
-          await apiFetch(`/v1/organisations/${activeOrgId}/documents`, {
-            method: "POST",
-            accessToken: token,
-            body: JSON.stringify({
-              filename: file.name,
-              display_name: `${name.trim()} — ${item.isVideo ? "Product Video" : "Product Image"}`,
-              document_type: "PRODUCT_SPECIFICATION",
-              product_id: res.product.id,
-              storage_path: storagePath,
-              mime_type: file.type || (item.isVideo ? "video/mp4" : "image/png"),
-              size_bytes: file.size,
-            }),
-          });
+        if (uploadErr) {
+          throw new Error(`Media upload failed (${file.name}): ${uploadErr.message}`);
         }
+        await apiFetch(`/v1/organisations/${activeOrgId}/documents`, {
+          method: "POST",
+          accessToken: token,
+          body: JSON.stringify({
+            filename: file.name,
+            display_name: `${name.trim()} — ${item.isVideo ? "Product Video" : "Product Image"}`,
+            document_type: "PRODUCT_SPECIFICATION",
+            product_id: res.product.id,
+            storage_path: storagePath,
+            mime_type: file.type || (item.isVideo ? "video/mp4" : "image/png"),
+            size_bytes: file.size,
+          }),
+        });
       }
 
       router.push(`/products/${res.product.id}`);

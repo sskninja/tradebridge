@@ -43,6 +43,7 @@ impl DocumentType {
 pub struct DocumentView {
     pub id: Uuid,
     pub organisation_id: Uuid,
+    pub product_id: Option<Uuid>,
     pub original_filename: Option<String>,
     pub display_name: Option<String>,
     pub document_type: String,

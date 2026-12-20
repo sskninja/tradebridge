@@ -142,11 +142,18 @@ export default function ProductDetailPage() {
             d.mime_type.startsWith("video/")
           ) {
             try {
-              const dl = await apiFetch<{ download_url: string }>(
-                `/v1/organisations/${activeOrgId}/documents/${d.id}/download`,
-                { method: "POST", accessToken: token }
-              );
-              return { ...d, signed_url: dl.download_url };
+              const dl = await apiFetch<{
+                storage_bucket: string;
+                storage_path: string;
+                signed_url_ttl_seconds: number;
+              }>(`/v1/organisations/${activeOrgId}/documents/${d.id}/download`, {
+                accessToken: token,
+              });
+              const supabase = createClient();
+              const { data: signed } = await supabase.storage
+                .from(dl.storage_bucket)
+                .createSignedUrl(dl.storage_path, dl.signed_url_ttl_seconds);
+              return { ...d, signed_url: signed?.signedUrl };
             } catch {
               return d;
             }

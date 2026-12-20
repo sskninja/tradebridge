@@ -38,6 +38,7 @@ pub struct CreateDocumentRequest {
     pub filename: String,
     pub display_name: Option<String>,
     pub document_type: DocumentType,
+    pub product_id: Option<Uuid>,
     pub storage_path: String,
     pub mime_type: String,
     pub size_bytes: i64,
@@ -126,7 +127,7 @@ pub async fn list_documents(
 
     let rows = sqlx::query_as::<_, DocumentView>(
         r#"
-        select id, organisation_id, original_filename, display_name, document_type,
+        select id, organisation_id, product_id, original_filename, display_name, document_type,
                mime_type, size_bytes, checksum, storage_bucket, storage_path,
                current_version_id, processing_status, expiry_date, created_at, updated_at
         from public.documents
@@ -181,15 +182,16 @@ pub async fn create_document(
     let doc = sqlx::query_as::<_, DocumentView>(
         r#"
         insert into public.documents
-          (organisation_id, filename, original_filename, display_name, document_type,
+          (organisation_id, product_id, filename, original_filename, display_name, document_type,
            mime_type, size_bytes, checksum, storage_bucket, storage_path, processing_status, expiry_date, uploaded_by)
-        values ($1, $2, $2, $3, $4, $5, $6, $7, 'trade-documents', $8, 'UPLOADED', $9, $10)
-        returning id, organisation_id, original_filename, display_name, document_type,
+        values ($1, $2, $3, $3, $4, $5, $6, $7, $8, 'trade-documents', $9, 'UPLOADED', $10, $11)
+        returning id, organisation_id, product_id, original_filename, display_name, document_type,
                   mime_type, size_bytes, checksum, storage_bucket, storage_path,
                   current_version_id, processing_status, expiry_date, created_at, updated_at
         "#,
     )
     .bind(org_id)
+    .bind(req.product_id)
     .bind(req.filename.trim())
     .bind(display)
     .bind(req.document_type.as_str())
@@ -224,7 +226,7 @@ pub async fn create_document(
         update public.documents
         set current_version_id = $2
         where id = $1
-        returning id, organisation_id, original_filename, display_name, document_type,
+        returning id, organisation_id, product_id, original_filename, display_name, document_type,
                   mime_type, size_bytes, checksum, storage_bucket, storage_path,
                   current_version_id, processing_status, expiry_date, created_at, updated_at
         "#,
@@ -249,7 +251,7 @@ pub async fn get_document(
 
     let document = sqlx::query_as::<_, DocumentView>(
         r#"
-        select id, organisation_id, original_filename, display_name, document_type,
+        select id, organisation_id, product_id, original_filename, display_name, document_type,
                mime_type, size_bytes, checksum, storage_bucket, storage_path,
                current_version_id, processing_status, expiry_date, created_at, updated_at
         from public.documents
@@ -317,7 +319,7 @@ pub async fn update_document(
           document_type = coalesce($4, document_type),
           updated_at = now()
         where id = $1 and organisation_id = $2 and archived_at is null
-        returning id, organisation_id, original_filename, display_name, document_type,
+        returning id, organisation_id, product_id, original_filename, display_name, document_type,
                   mime_type, size_bytes, checksum, storage_bucket, storage_path,
                   current_version_id, processing_status, expiry_date, created_at, updated_at
         "#,
