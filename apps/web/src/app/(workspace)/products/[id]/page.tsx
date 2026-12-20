@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 interface ProductDetail {
@@ -80,6 +81,9 @@ export default function ProductDetailPage() {
   const { activeOrgId } = useActiveOrg();
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [mediaDocs, setMediaDocs] = useState<ProductMediaDoc[]>([]);
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "materials" | "classifications" | "trade" | "activity"
+  >("overview");
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -366,26 +370,52 @@ export default function ProductDetailPage() {
         title={p.name}
         description={`SKU: ${p.sku ?? "—"} · Category: ${p.product_category ?? "—"} · Origin: ${p.country_of_origin_claimed ?? p.country_of_manufacture ?? "—"}`}
         actions={
-          <>
-            <Link href={`/products/${p.id}/origin`}>
-              <Button size="sm">Origin &amp; FTA Eligibility</Button>
-            </Link>
-            <Link href={`/products/${p.id}/compliance`}>
-              <Button variant="outline" size="sm">
-                Compliance &amp; Testing
-              </Button>
-            </Link>
-            <Button variant="outline" size="sm" onClick={handleArchiveRestore}>
-              {p.product_status === "ARCHIVED"
-                ? "Restore Product"
-                : "Archive Product"}
-            </Button>
-          </>
+          <Button variant="outline" size="sm" onClick={handleArchiveRestore}>
+            {p.product_status === "ARCHIVED"
+              ? "Restore Product"
+              : "Archive Product"}
+          </Button>
         }
       />
 
       {error && <Alert variant="destructive">{error}</Alert>}
       {statusMsg && <Alert variant="success">{statusMsg}</Alert>}
+
+      <TabsList className="w-full justify-start overflow-x-auto">
+        <TabsTrigger
+          active={activeTab === "overview"}
+          onClick={() => setActiveTab("overview")}
+        >
+          Overview &amp; Media
+        </TabsTrigger>
+        <TabsTrigger
+          active={activeTab === "materials"}
+          onClick={() => setActiveTab("materials")}
+        >
+          Materials &amp; Specs ({detail.materials.length + detail.specifications.length})
+        </TabsTrigger>
+        <TabsTrigger
+          active={activeTab === "classifications"}
+          onClick={() => setActiveTab("classifications")}
+        >
+          HS / CN8 Codes ({detail.classifications.length})
+        </TabsTrigger>
+        <TabsTrigger
+          active={activeTab === "trade"}
+          onClick={() => setActiveTab("trade")}
+        >
+          Origin &amp; Compliance
+        </TabsTrigger>
+        <TabsTrigger
+          active={activeTab === "activity"}
+          onClick={() => setActiveTab("activity")}
+        >
+          Activity
+        </TabsTrigger>
+      </TabsList>
+
+      {activeTab === "overview" && (
+        <>
 
       {/* Product Overview & Inline Edit */}
       <Card>
@@ -670,7 +700,11 @@ export default function ProductDetailPage() {
           </label>
         </CardContent>
       </Card>
+        </>
+      )}
 
+      {activeTab === "materials" && (
+        <>
       {/* Materials & Composition */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -806,13 +840,25 @@ export default function ProductDetailPage() {
           </form>
         </CardContent>
       </Card>
+        </>
+      )}
 
-      {/* Classifications */}
+      {activeTab === "classifications" && (
       <Card>
         <CardHeader>
           <CardTitle>HS / CN8 / ITC-HS Classifications</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
+          <Alert>
+            <strong>How to fill Classifications:</strong> Use{" "}
+            <span className="font-mono">EU_CN</span> (8 digits, e.g.{" "}
+            <span className="font-mono">61091000</span> for cotton T-shirts) for
+            EU imports, <span className="font-mono">ITC_HS</span> (8 digits, e.g.{" "}
+            <span className="font-mono">61091000</span>) for Indian exports, or{" "}
+            <span className="font-mono">HS</span> (6 digits, e.g.{" "}
+            <span className="font-mono">610910</span>). Never assume ITC-HS and
+            EU CN8 are identical for every product—verify before customs filing.
+          </Alert>
           {detail.classifications.length > 0 && (
             <ul className="divide-y divide-[var(--border)] text-xs">
               {detail.classifications.map((c) => (
@@ -877,8 +923,43 @@ export default function ProductDetailPage() {
           </form>
         </CardContent>
       </Card>
+      )}
 
-      {/* Activity History */}
+      {activeTab === "trade" && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Rules of Origin &amp; FTA Eligibility</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs text-[var(--muted-foreground)]">
+              <p>
+                Record manufacturing steps, supplier declarations, and evaluate
+                India–EU FTA Chapter 3 origin eligibility (requires human review).
+              </p>
+              <Link href={`/products/${p.id}/origin`}>
+                <Button size="sm">Open Origin Workspace →</Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>EU Product Compliance &amp; Testing</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs text-[var(--muted-foreground)]">
+              <p>
+                Review applicable EU textile rules (Reg 1007/2011, REACH, GPSR,
+                VerpackG) and attach lab test records.
+              </p>
+              <Link href={`/products/${p.id}/compliance`}>
+                <Button size="sm">Open Compliance Workspace →</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "activity" && (
       <Card>
         <CardHeader>
           <CardTitle>Activity History</CardTitle>
@@ -905,6 +986,7 @@ export default function ProductDetailPage() {
           )}
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }
