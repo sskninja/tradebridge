@@ -381,6 +381,18 @@ async fn create_organisation(
     let mut tx = begin_authed_tx(pool, &user).await?;
     let slug = generate_slug(&req.name);
 
+    sqlx::query(
+        r#"
+        insert into public.profiles (id, email)
+        values ($1, $2)
+        on conflict (id) do nothing
+        "#,
+    )
+    .bind(user.user_id)
+    .bind(user.email.as_deref())
+    .execute(&mut *tx)
+    .await?;
+
     let org = sqlx::query_as::<_, Organisation>(
         r#"
         insert into public.organisations
