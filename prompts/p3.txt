@@ -1,0 +1,575 @@
+# TRADEBRIDGE — PROMPT 4: PHASE 3 — PRODUCT MASTER
+
+You are continuing development of TradeBridge, an India–EU Cross-Border Trade Workspace.
+
+The master specification and completed Phase 1 and Phase 2 implementations are the source of truth.
+
+Your task is to implement the Product Master module.
+
+Do not implement the tariff engine, rules-of-origin engine, compliance engine, OCR, AI classification or shipment management in this phase.
+
+The objective is to build a clean, reusable product information system that future trade modules can consume.
+
+---
+
+## 1. First inspect the existing project
+
+Before making changes:
+
+1. Read `CLAUDE.md`.
+2. Read the master specification.
+3. Inspect existing frontend and backend architecture.
+4. Inspect organisation and membership implementation.
+5. Inspect database migrations and RLS policies.
+6. Run existing tests.
+7. Identify existing reusable components and API conventions.
+
+Preserve working code.
+
+Do not rewrite Phase 1 or Phase 2.
+
+Every product must belong to an organisation. Do not create globally accessible company products.
+
+If existing organisation isolation is incomplete, identify the problem before extending the module.
+
+## 2. Product Master objectives
+
+An organisation must be able to:
+
+- Create products.
+- View its product catalogue.
+- Edit product information.
+- Archive products.
+- Search and filter products.
+- View an individual product.
+- Record product specifications.
+- Record material composition.
+- Record product dimensions and weight.
+- Record country of manufacture.
+- Attach supporting product documents.
+- Maintain product classification information.
+- Track whether product information is complete or requires review.
+
+The product model must support both:
+
+- Indian exporters selling to European buyers.
+- European importers sourcing products from India.
+
+Do not hardcode India-to-Germany assumptions.
+
+## 3. Database design
+
+Create migrations in the existing authoritative migration directory.
+
+### A. products
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_name TEXT NOT NULL.
+- internal_sku TEXT nullable.
+- description TEXT nullable.
+- product_category TEXT nullable.
+- product_status TEXT NOT NULL DEFAULT 'ACTIVE'.
+- country_of_manufacture CHAR(2) nullable.
+- country_of_origin_claimed CHAR(2) nullable.
+- brand_name TEXT nullable.
+- model_number TEXT nullable.
+- created_by UUID NOT NULL.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+- archived_at TIMESTAMPTZ nullable.
+
+Product statuses:
+
+- ACTIVE
+- DRAFT
+- ARCHIVED
+
+Requirements:
+
+- Unique SKU per organisation when SKU is provided.
+- Appropriate indexes.
+- Organisation-level isolation.
+- Avoid globally unique SKUs.
+- Do not confuse country of manufacture with preferential country of origin.
+
+### B. product_materials
+
+Stores material composition.
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- material_name TEXT NOT NULL.
+- material_category TEXT nullable.
+- percentage NUMERIC(5,2) nullable.
+- material_country_of_origin CHAR(2) nullable.
+- supplier_name TEXT nullable.
+- notes TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Validation:
+
+- Percentage must be greater than or equal to zero and no greater than 100.
+- If composition percentages are supplied for all materials, provide a validation mechanism to identify whether the total is 100%.
+- Do not silently change entered percentages.
+- Do not force a total of 100% while a product is still incomplete.
+
+### C. product_specifications
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- specification_name TEXT NOT NULL.
+- specification_value TEXT NOT NULL.
+- unit TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Examples:
+
+- Fabric type.
+- GSM.
+- Fibre composition.
+- Length.
+- Width.
+- Height.
+- Weight.
+- Colour.
+- Finish.
+- Packaging type.
+
+Do not create a large fixed column for every possible product attribute.
+
+Use structured specifications with clear names and units.
+
+### D. product_classifications
+
+This table stores classification information entered or reviewed by users.
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- jurisdiction TEXT NOT NULL.
+- classification_system TEXT NOT NULL.
+- classification_code TEXT NOT NULL.
+- classification_description TEXT nullable.
+- classification_status TEXT NOT NULL.
+- source_reference TEXT nullable.
+- notes TEXT nullable.
+- reviewed_by UUID nullable.
+- reviewed_at TIMESTAMPTZ nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Supported classification systems initially:
+
+- HS
+- ITC_HS
+- EU_CN
+- EU_TARIC
+
+Classification statuses:
+
+- USER_ENTERED
+- SUGGESTED
+- UNDER_REVIEW
+- VERIFIED
+- REJECTED
+
+Important:
+
+- HS6, Indian ITC-HS and EU CN/TARIC are different classification levels/systems.
+- Never treat them as interchangeable.
+- Never invent classification codes.
+- Do not automatically mark a user-entered code as verified.
+- A classification may require jurisdiction-specific review.
+
+### E. product_documents
+
+Create a relationship between products and the existing document storage system.
+
+Do not create a second file storage architecture.
+
+Fields should reference existing document records where available:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- document_id UUID NOT NULL.
+- document_type TEXT nullable.
+- created_at TIMESTAMPTZ.
+
+If the existing document module does not exist yet, implement only the minimal relationship design required for later integration. Do not build a complete document management system here.
+
+### F. Product audit history
+
+Reuse the existing audit_events table.
+
+Record:
+
+- Product created.
+- Product updated.
+- Product archived.
+- Material added or updated.
+- Classification added or updated.
+
+Avoid creating a second audit system.
+
+---
+
+## 4. Product data validation
+
+Implement backend validation.
+
+Examples:
+
+- Product name is required.
+- SKU must be unique within its organisation when supplied.
+- Country codes must be valid ISO alpha-2 codes.
+- Material percentages must be within the allowed range.
+- Duplicate material/specification entries should be handled consistently.
+- Classification system must be supported.
+- Classification code must not be assumed valid merely because it is numeric.
+
+Do not overvalidate optional fields.
+
+Products can be saved as drafts with incomplete information.
+
+## 5. Rust API implementation
+
+Use the existing Axum architecture and authentication middleware.
+
+Implement:
+
+### Products
+
+`POST /v1/organisations/{organisation_id}/products`
+
+Create a product.
+
+`GET /v1/organisations/{organisation_id}/products`
+
+List products with:
+
+- Pagination.
+- Search.
+- Status filter.
+- Category filter.
+- SKU search.
+
+`GET /v1/organisations/{organisation_id}/products/{product_id}`
+
+Get product details, including materials, specifications and classifications.
+
+`PATCH /v1/organisations/{organisation_id}/products/{product_id}`
+
+Update product information.
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/archive`
+
+Archive a product without deleting its historical data.
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/restore`
+
+Restore an archived product if the organisation has permission.
+
+### Materials
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/materials`
+
+`PATCH /v1/organisations/{organisation_id}/products/{product_id}/materials/{material_id}`
+
+`DELETE /v1/organisations/{organisation_id}/products/{product_id}/materials/{material_id}`
+
+### Specifications
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/specifications`
+
+`PATCH /v1/organisations/{organisation_id}/products/{product_id}/specifications/{specification_id}`
+
+`DELETE /v1/organisations/{organisation_id}/products/{product_id}/specifications/{specification_id}`
+
+### Classifications
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/classifications`
+
+`GET /v1/organisations/{organisation_id}/products/{product_id}/classifications`
+
+`PATCH /v1/organisations/{organisation_id}/products/{product_id}/classifications/{classification_id}`
+
+`DELETE /v1/organisations/{organisation_id}/products/{product_id}/classifications/{classification_id}`
+
+Every endpoint must verify:
+
+1. Authenticated user.
+2. Active organisation membership.
+3. Appropriate role permission.
+4. Product belongs to the requested organisation.
+5. Related material/specification/classification belongs to that product and organisation.
+
+Do not trust organisation IDs or product IDs supplied by the client without checking access.
+
+Use database transactions for operations that update multiple related records.
+
+## 6. Frontend: Product Catalogue
+
+Implement a proper product workspace.
+
+### Product navigation
+
+Add a working Products section to the existing sidebar.
+
+### Product catalogue page
+
+Display:
+
+- Product name.
+- SKU.
+- Category.
+- Country of manufacture.
+- Product status.
+- Last updated.
+
+Include:
+
+- Search.
+- Status filters.
+- Category filters.
+- Pagination.
+- Empty state.
+- Loading state.
+- Error state.
+
+Do not generate fake product records.
+
+### Create product flow
+
+Create a simple, user-friendly product creation page.
+
+Fields:
+
+**Basic information**
+- Product name.
+- Internal SKU.
+- Description.
+- Category.
+- Brand.
+- Model number.
+
+**Trade information**
+- Country of manufacture.
+- Claimed country of origin.
+
+**Materials**
+- Material name.
+- Material category.
+- Percentage.
+- Country of material origin.
+- Supplier name.
+
+**Specifications**
+- Specification name.
+- Value.
+- Unit.
+
+Allow users to save incomplete products as drafts.
+
+Do not force users to complete every section before saving.
+
+### Product detail page
+
+Create clear sections:
+
+1. Overview.
+2. Materials and composition.
+3. Specifications.
+4. Classification.
+5. Documents (show an empty state until the document module is integrated).
+6. Activity history.
+
+Users should be able to edit individual sections without navigating through a complicated wizard.
+
+### Product classification interface
+
+Allow users to enter classification information manually.
+
+Show:
+
+- Jurisdiction.
+- Classification system.
+- Code.
+- Description.
+- Review status.
+- Reviewer information when available.
+
+Clearly label unverified classifications.
+
+Do not display fake AI classification suggestions.
+
+## 7. Product completeness indicator
+
+Implement a transparent product completeness indicator.
+
+It can evaluate:
+
+- Product name.
+- Description.
+- Country of manufacture.
+- Material composition.
+- Relevant specifications.
+- Classification information.
+
+Show missing information as actionable checklist items.
+
+Important:
+
+- This is a data-completeness indicator, not an AI confidence score.
+- Do not present completeness as legal or customs approval.
+- Explain what information is missing.
+- Do not prevent draft saving because of incomplete information.
+
+Keep the scoring logic simple and documented.
+
+## 8. Product document integration
+
+Use Supabase private storage when the document module is implemented.
+
+For this phase:
+
+- Prepare the product-document relationship.
+- Do not create public storage buckets.
+- Do not store binary files in PostgreSQL.
+- Do not implement OCR.
+- Do not create duplicate file upload logic.
+
+If the existing storage infrastructure is not ready, show a clear not-yet-available state.
+
+## 9. Multi-tenant security
+
+This must be enforced at both API and database layers.
+
+Every product-related table must have organisation_id and appropriate foreign keys.
+
+Enable RLS.
+
+Verify that:
+
+- Organisation A cannot read Organisation B products.
+- Organisation A cannot update Organisation B products.
+- Organisation A cannot add materials to Organisation B products.
+- Organisation A cannot modify another organisation's classifications.
+- A user who loses membership immediately loses access.
+
+Avoid recursive RLS policies.
+
+Follow the existing verified user-context and transaction-scoped RLS security design.
+
+Do not bypass RLS using an unrestricted service-role connection for user-facing operations.
+
+## 10. Testing
+
+Add tests for:
+
+### Products
+- Create product.
+- Update product.
+- Archive and restore product.
+- Duplicate SKU handling.
+- Draft with incomplete information.
+- Pagination and search.
+
+### Materials
+- Add material.
+- Update percentage.
+- Reject invalid percentages.
+- Identify composition totals that do not equal 100%.
+
+### Specifications
+- Add specification.
+- Update specification.
+- Delete specification.
+
+### Classifications
+- Add ITC-HS classification.
+- Add EU CN classification.
+- Keep classification systems distinct.
+- Unverified code remains unverified.
+- Classification review status changes correctly.
+
+### Security
+- Cross-organisation product access rejected.
+- Cross-organisation material modification rejected.
+- Cross-organisation classification modification rejected.
+- Suspended member cannot access organisation products.
+
+Run existing Phase 1 and Phase 2 tests as regression tests.
+
+## 11. Anti-bloat rules
+
+Do not add:
+
+- AI agents.
+- LLM frameworks.
+- OCR engines.
+- Vector databases.
+- Redis.
+- Kafka.
+- NATS.
+- Microservices.
+- Separate product databases.
+- A complex product attribute engine.
+- An unnecessary frontend state-management framework.
+- Duplicate validation libraries.
+- Fake data presented as real.
+
+Reuse existing packages and architecture.
+
+Only introduce a dependency if it solves a real requirement that the current stack cannot handle cleanly.
+
+## 12. Definition of done
+
+Phase 3 is complete when:
+
+1. Organisation members can create products.
+2. Product catalogue works.
+3. Product details can be viewed and edited.
+4. Materials can be managed.
+5. Specifications can be managed.
+6. Classification records can be managed.
+7. Draft products can remain incomplete.
+8. Completeness indicator works.
+9. Products can be archived and restored.
+10. Tenant isolation is verified.
+11. Migrations apply successfully.
+12. Frontend production build succeeds.
+13. Rust tests pass.
+14. Existing regression tests pass.
+
+## 13. Final report
+
+Provide:
+
+- Implemented functionality.
+- Database migrations.
+- API endpoints.
+- Frontend routes and components.
+- Validation rules.
+- Product completeness calculation.
+- Security and RLS implementation.
+- Tests executed and results.
+- Dependencies added and why.
+- Remaining limitations.
+
+Do not start Phase 4.
+
+Stop and wait for my review.
