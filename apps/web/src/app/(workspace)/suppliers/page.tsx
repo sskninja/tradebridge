@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { getAccessToken } from "@/lib/use-active-org";
+import { getAccessToken, useActiveOrg } from "@/lib/use-active-org";
 
 interface ComplianceItem {
   code: string;
@@ -12,7 +12,22 @@ interface ComplianceItem {
   source: string;
 }
 
+interface SupplierDeclaration {
+  id: string;
+  supplier_name: string | null;
+  supplier_country: string | null;
+  declaration_type: string;
+  verification_status: string;
+  created_at: string;
+}
+
 export default function SuppliersPage() {
+  const { activeOrgId } = useActiveOrg();
+  const [declarations, setDeclarations] = useState<SupplierDeclaration[]>([]);
+  const [supplierName, setSupplierName] = useState("");
+  const [supplierCountry, setSupplierCountry] = useState("IN");
+  const [declError, setDeclError] = useState<string | null>(null);
+
   const [destination, setDestination] = useState("DE");
   const [fibrePct, setFibrePct] = useState("100");
   const [animalOrigin, setAnimalOrigin] = useState(false);
@@ -20,6 +35,48 @@ export default function SuppliersPage() {
   const [items, setItems] = useState<ComplianceItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const loadDeclarations = useCallback(async () => {
+    if (!activeOrgId) return;
+    try {
+      const token = await getAccessToken();
+      const rows = await apiFetch<SupplierDeclaration[]>(
+        `/v1/organisations/${activeOrgId}/supplier-declarations`,
+        { accessToken: token }
+      );
+      setDeclarations(rows);
+    } catch {
+      // ignore if unauthenticated
+    }
+  }, [activeOrgId]);
+
+  useEffect(() => {
+    void loadDeclarations();
+  }, [loadDeclarations]);
+
+  async function handleAddDeclaration(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeOrgId) {
+      setDeclError("Select or create an organisation first.");
+      return;
+    }
+    setDeclError(null);
+    try {
+      const token = await getAccessToken();
+      await apiFetch(`/v1/organisations/${activeOrgId}/supplier-declarations`, {
+        method: "POST",
+        accessToken: token,
+        body: JSON.stringify({
+          supplier_name: supplierName,
+          supplier_country: supplierCountry,
+        }),
+      });
+      setSupplierName("");
+      await loadDeclarations();
+    } catch (err) {
+      setDeclError(err instanceof Error ? err.message : "Failed to save declaration");
+    }
+  }
 
   async function handleComplianceCheck(e: React.FormEvent) {
     e.preventDefault();
@@ -52,8 +109,55 @@ export default function SuppliersPage() {
           Suppliers & EU Compliance
         </h1>
         <p className="text-sm text-slate-600">
-          Check EU textile compliance applicability (Reg 1007/2011, REACH, GPSR) and track supplier origin declarations.
+          Record supplier origin declarations and check EU textile compliance applicability (Reg 1007/2011, REACH, GPSR).
         </p>
+      </div>
+
+      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-sm font-semibold text-slate-900">
+          Supplier Declarations
+        </h2>
+        <form onSubmit={handleAddDeclaration} className="flex flex-wrap gap-2">
+          <input
+            required
+            placeholder="Supplier name"
+            value={supplierName}
+            onChange={(e) => setSupplierName(e.target.value)}
+            className="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm"
+          />
+          <input
+            maxLength={2}
+            required
+            placeholder="Country"
+            value={supplierCountry}
+            onChange={(e) => setSupplierCountry(e.target.value.toUpperCase())}
+            className="w-24 rounded border border-slate-300 px-3 py-1.5 text-sm"
+          />
+          <button
+            type="submit"
+            className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white"
+          >
+            Record Declaration
+          </button>
+        </form>
+        {declError && (
+          <p className="text-xs text-red-600">{declError}</p>
+        )}
+        {declarations.length > 0 && (
+          <ul className="divide-y divide-slate-100 text-xs">
+            {declarations.map((d) => (
+              <li key={d.id} className="flex justify-between py-2">
+                <span>
+                  <strong>{d.supplier_name}</strong> ({d.supplier_country}) ·{" "}
+                  {d.declaration_type}
+                </span>
+                <span className="rounded bg-slate-100 px-2 py-0.5">
+                  {d.verification_status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <form

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { getAccessToken, useActiveOrg } from "@/lib/use-active-org";
@@ -182,13 +183,21 @@ export default function ProductDetailPage() {
             Manufacture: {product.country_of_manufacture ?? "—"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleArchiveRestore}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium"
-        >
-          {product.product_status === "ARCHIVED" ? "Restore Product" : "Archive Product"}
-        </button>
+        <div className="flex gap-2">
+          <Link
+            href={`/products/${product.id}/origin`}
+            className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+          >
+            Origin & FTA Eligibility
+          </Link>
+          <button
+            type="button"
+            onClick={handleArchiveRestore}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium"
+          >
+            {product.product_status === "ARCHIVED" ? "Restore Product" : "Archive Product"}
+          </button>
+        </div>
       </div>
 
       {/* Completeness Indicator */}
