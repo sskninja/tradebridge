@@ -40,6 +40,7 @@ pub fn router() -> Router<AppState> {
         .merge(crate::modules::organisations::router())
         .merge(crate::modules::products::router())
         .merge(crate::modules::tariffs::router())
+        .merge(crate::modules::trade_intelligence::router())
         .merge(crate::modules::origin::router())
         .merge(crate::modules::compliance::router())
         .merge(crate::modules::documents::router())

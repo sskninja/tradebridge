@@ -1,0 +1,771 @@
+# TRADEBRIDGE — PROMPT 6: PHASE 5 — RULES OF ORIGIN & FTA ELIGIBILITY ENGINE
+
+You are continuing development of TradeBridge, an India–EU Cross-Border Trade Workspace.
+
+The master specification and completed Phases 1–4 are the source of truth.
+
+Your task is to implement a deterministic, evidence-based Rules of Origin and FTA Eligibility Engine.
+
+This is a core feature of TradeBridge.
+
+The system must help exporters, manufacturers and importers understand whether a product appears to satisfy the applicable preferential origin requirements under a trade agreement.
+
+Do not build a generic AI chatbot.
+
+Do not make automatic legal eligibility claims.
+
+Do not assume that every Indian-manufactured product qualifies for preferential treatment.
+
+---
+
+## 1. Primary objective
+
+Build a workflow where an organisation can:
+
+1. Select a product from Product Master.
+2. Select the applicable trade agreement.
+3. Retrieve the relevant product-specific rule of origin.
+4. Review the product's materials and their origins.
+5. Record manufacturing and processing activities.
+6. Compare available product information against the applicable origin rule.
+7. Identify missing supplier information and evidence.
+8. Generate an explainable preliminary assessment.
+9. Assign the assessment for human review.
+10. Maintain an auditable history of assessments and supporting evidence.
+
+The first supported agreement should be the India–EU agreement, subject to verified legal status and availability of its applicable legal provisions.
+
+The architecture should allow other trade agreements to be added later without rewriting the engine.
+
+## 2. Research before implementation
+
+Do not start by writing generic rules.
+
+Research the actual India–EU agreement.
+
+Use official sources:
+
+### European Commission agreement text
+
+https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/india/eu-india-agreements/text-agreements_en
+
+Prioritise:
+
+- Chapter 3 — Rules of Origin.
+- Annex 3-A — Introductory Notes.
+- Annex 3-B — Product-Specific Rules of Origin.
+- Annex 3-C — Statement on Origin.
+- Annex 3-D — Authentication Procedure.
+- Annex 3-E — Certification of Origin.
+- Relevant provisions on bilateral cumulation.
+- Relevant provisions on non-alteration and transport.
+- Relevant provisions on verification and administrative cooperation.
+
+Also examine the relevant provisions in the PIB FAQ:
+
+https://www.pib.gov.in/FaqDetails.aspx?id=161115&NoteId=161115&ModuleId=4&reg=48&lang=2
+
+Read the actual legal text, not just summaries.
+
+### Research deliverables
+
+Create:
+
+`docs/research/rules-of-origin-framework.md`
+
+Include:
+
+- Origin terminology.
+- Wholly obtained products.
+- Products obtained using non-originating materials.
+- Product-specific rules.
+- Change in tariff classification.
+- Regional value content, where applicable.
+- Specific manufacturing processes.
+- Cumulation.
+- Insufficient operations.
+- Non-alteration or transport requirements.
+- Supplier declarations.
+- Proof of origin.
+- Verification procedures.
+- Relevant exceptions and limitations.
+
+Create:
+
+`docs/research/initial-origin-rules.md`
+
+Research the actual rules for the initial 10–20 textile and apparel products where reliable classification and legal text are available.
+
+For each rule, record:
+
+- Product description.
+- Classification system.
+- Classification code.
+- Applicable product-specific rule.
+- Rule text.
+- Applicable chapter or annex.
+- Conditions.
+- Exceptions.
+- Required evidence.
+- Official source.
+- Source location.
+- Verification status.
+
+Never invent an origin rule.
+
+Never copy a rule from another trade agreement.
+
+If the legal rule cannot be verified, mark it unavailable and do not assess eligibility against it.
+
+## 3. Critical legal and product safeguards
+
+Implement these distinctions:
+
+### A. Manufacturing country is not automatically preferential origin
+
+A product manufactured in India is not automatically an originating product under the agreement.
+
+The system must assess the relevant legal origin requirements.
+
+### B. Tariff eligibility is not origin eligibility
+
+A preferential tariff may be scheduled for a product, but the individual product may not qualify.
+
+Show these as separate results.
+
+### C. Assessment is not customs approval
+
+The system provides an evidence-based preliminary assessment.
+
+It must not represent itself as a customs authority, legal ruling or guaranteed preferential-origin determination.
+
+### D. Missing data must remain missing
+
+If material origin, supplier information, processing details or a required calculation is unavailable, the engine must not assume the product qualifies.
+
+### E. Legal status must be checked
+
+If the agreement is not legally applicable on the selected assessment date, show that preferential treatment is not yet available.
+
+Do not generate a claimable origin declaration for an agreement that is not applicable.
+
+---
+
+## 4. Database schema
+
+Inspect existing tables before creating migrations.
+
+Reuse existing product, organisation, material, classification, agreement and source tables.
+
+Create only the additional structures required.
+
+### A. origin_rules
+
+Stores verified legal origin rules.
+
+Fields:
+
+- id UUID primary key.
+- agreement_id UUID NOT NULL.
+- classification_system TEXT NOT NULL.
+- classification_code TEXT NOT NULL.
+- product_description TEXT nullable.
+- rule_text TEXT NOT NULL.
+- rule_type TEXT NOT NULL.
+- conditions JSONB NOT NULL DEFAULT '{}'.
+- exceptions JSONB NOT NULL DEFAULT '{}'.
+- source_id UUID NOT NULL.
+- source_location TEXT nullable.
+- effective_from DATE nullable.
+- effective_to DATE nullable.
+- verification_status TEXT NOT NULL.
+- last_verified_at TIMESTAMPTZ.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Rule types may include:
+
+- WHOLLY_OBTAINED.
+- CHANGE_IN_TARIFF_CLASSIFICATION.
+- REGIONAL_VALUE_CONTENT.
+- SPECIFIC_PROCESS.
+- COMBINED_RULE.
+- OTHER.
+
+Do not force every rule into a single generic calculation formula.
+
+Some rules are textual or require human interpretation.
+
+### B. product_processing_steps
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- process_name TEXT NOT NULL.
+- process_description TEXT nullable.
+- performed_in_country CHAR(2) nullable.
+- performed_by TEXT nullable.
+- processing_date DATE nullable.
+- supporting_notes TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Allow multiple processing steps per product.
+
+### C. supplier_declarations
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- supplier_name TEXT NOT NULL.
+- supplier_country CHAR(2) NOT NULL.
+- supplier_reference TEXT nullable.
+- declaration_type TEXT NOT NULL.
+- declaration_period_start DATE nullable.
+- declaration_period_end DATE nullable.
+- document_id UUID nullable.
+- verification_status TEXT NOT NULL.
+- received_at TIMESTAMPTZ nullable.
+- notes TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Declaration types must be designed around the actual legal requirements.
+
+Do not label every supplier statement as a legally valid preferential-origin declaration.
+
+### D. origin_assessments
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- agreement_id UUID NOT NULL.
+- origin_rule_id UUID nullable.
+- origin_country CHAR(2) NOT NULL.
+- destination_country CHAR(2) NOT NULL.
+- assessment_status TEXT NOT NULL.
+- tariff_eligibility_status TEXT NOT NULL.
+- origin_eligibility_status TEXT NOT NULL.
+- missing_information JSONB NOT NULL DEFAULT '[]'.
+- assessment_summary TEXT nullable.
+- assessed_by UUID NOT NULL.
+- reviewed_by UUID nullable.
+- reviewed_at TIMESTAMPTZ nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Assessment statuses:
+
+- DRAFT.
+- INCOMPLETE.
+- PRELIMINARY_ASSESSMENT.
+- REQUIRES_REVIEW.
+- REVIEWED.
+- REJECTED.
+- SUPERSEDED.
+
+Origin eligibility statuses:
+
+- NOT_ASSESSED.
+- POTENTIALLY_QUALIFYING.
+- DOES_NOT_QUALIFY.
+- INSUFFICIENT_INFORMATION.
+- REQUIRES_HUMAN_REVIEW.
+- NOT_APPLICABLE.
+
+Tariff eligibility statuses:
+
+- NOT_ASSESSED.
+- PREFERENTIAL_RATE_AVAILABLE.
+- FUTURE_PREFERENTIAL_RATE.
+- PREFERENTIAL_RATE_NOT_AVAILABLE.
+- DATA_UNAVAILABLE.
+
+Do not confuse assessment status with legal origin status.
+
+### E. origin_assessment_evidence
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- assessment_id UUID NOT NULL.
+- evidence_type TEXT NOT NULL.
+- related_document_id UUID nullable.
+- related_material_id UUID nullable.
+- related_processing_step_id UUID nullable.
+- description TEXT nullable.
+- verification_status TEXT NOT NULL.
+- created_at TIMESTAMPTZ.
+
+Evidence must be traceable to its source.
+
+Do not store document binaries in PostgreSQL.
+
+### F. origin_assessment_results
+
+If a separate result table is useful, use it to store individual rule checks.
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- assessment_id UUID NOT NULL.
+- rule_component TEXT NOT NULL.
+- result_status TEXT NOT NULL.
+- explanation TEXT NOT NULL.
+- supporting_data JSONB.
+- created_at TIMESTAMPTZ.
+
+Keep individual results immutable after an assessment is finalised. New assessments should create new result records.
+
+Do not introduce unnecessary duplicated tables.
+
+---
+
+## 5. Origin rule engine
+
+Implement a deterministic Rust module:
+
+`services/api/src/modules/origin/`
+
+Suggested files:
+
+- rules.rs
+- assessment.rs
+- classification.rs
+- materials.rs
+- processing.rs
+- evidence.rs
+- models.rs
+- validation.rs
+
+Use existing application architecture.
+
+### Engine responsibilities
+
+The engine must:
+
+1. Retrieve the applicable verified origin rule.
+2. Check agreement applicability on the assessment date.
+3. Verify product classification matches the rule's scope.
+4. Read product materials.
+5. Read material-origin information.
+6. Read manufacturing and processing steps.
+7. Identify missing information.
+8. Evaluate supported deterministic rule components.
+9. Produce explainable results.
+10. Escalate unsupported or ambiguous legal interpretations for human review.
+
+### Rule evaluation
+
+Support deterministic checks only where the actual rule is sufficiently structured.
+
+Examples:
+
+- Wholly obtained test where the legal definition and evidence requirements are explicitly represented.
+- Change in tariff classification where input and output classifications are available and the actual legal rule is encoded.
+- Regional value content where the legal formula, valuation basis and exclusions are verified.
+- Specific process requirements where the process requirement is explicitly represented.
+
+Do not invent universal formulas.
+
+Do not assume all materials must originate in India.
+
+Do not assume a product qualifies simply because its final manufacturing step took place in India.
+
+Do not automatically interpret a supplier's country as the origin country of its materials.
+
+### Unsupported rules
+
+When the rule cannot be reliably evaluated:
+
+- Mark the relevant component REQUIRES_HUMAN_REVIEW.
+- Explain why.
+- List the required information.
+- Preserve the source rule.
+- Never silently return a positive result.
+
+## 6. Regional value content
+
+Only implement regional value content calculations for product rules where the actual agreement provides an applicable formula.
+
+For each supported formula, store:
+
+- Formula identifier.
+- Legal source.
+- Required inputs.
+- Valuation basis.
+- Exclusions.
+- Currency handling.
+- Rounding rules.
+- Effective dates.
+
+Use decimal-safe arithmetic.
+
+Do not use floating-point calculations.
+
+Do not assume a generic percentage threshold.
+
+Do not calculate a result when mandatory values are missing.
+
+If a rule uses a different valuation method, represent that method explicitly.
+
+## 7. Bilateral cumulation
+
+Research the actual bilateral cumulation provisions.
+
+The system should represent:
+
+- Supplier country.
+- Material origin.
+- Whether the material may be treated as originating under the relevant cumulation provisions.
+- Supporting evidence.
+- Applicable conditions.
+- Verification status.
+
+Do not automatically count all materials from an EU country as originating.
+
+Do not automatically count all materials from India as originating.
+
+Apply only the agreement's actual rules and conditions.
+
+## 8. Supplier declaration workflow
+
+Create a simple supplier evidence workflow.
+
+Users must be able to:
+
+- Add suppliers.
+- Record material declarations.
+- Request missing information.
+- Upload supplier evidence when document storage is available.
+- Mark evidence as received.
+- Mark evidence as reviewed or requiring clarification.
+- Link evidence to a product and origin assessment.
+
+Do not create a complete supplier portal in this phase.
+
+Do not send emails unless the existing email integration is ready.
+
+## 9. Rust API endpoints
+
+Use existing authentication, organisation membership and product modules.
+
+Implement:
+
+### Origin rules
+
+`GET /v1/trade-intelligence/origin-rules`
+
+Filters:
+
+- agreement_id.
+- classification_system.
+- classification_code.
+
+Return only researched and appropriately labelled rules.
+
+### Product processing
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/processing-steps`
+
+`GET /v1/organisations/{organisation_id}/products/{product_id}/processing-steps`
+
+`PATCH /v1/organisations/{organisation_id}/products/{product_id}/processing-steps/{step_id}`
+
+`DELETE /v1/organisations/{organisation_id}/products/{product_id}/processing-steps/{step_id}`
+
+### Supplier declarations
+
+`POST /v1/organisations/{organisation_id}/supplier-declarations`
+
+`GET /v1/organisations/{organisation_id}/supplier-declarations`
+
+`PATCH /v1/organisations/{organisation_id}/supplier-declarations/{declaration_id}`
+
+### Origin assessment
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/origin-assessments`
+
+`GET /v1/organisations/{organisation_id}/products/{product_id}/origin-assessments`
+
+`GET /v1/organisations/{organisation_id}/origin-assessments/{assessment_id}`
+
+`POST /v1/organisations/{organisation_id}/origin-assessments/{assessment_id}/evaluate`
+
+`POST /v1/organisations/{organisation_id}/origin-assessments/{assessment_id}/submit-for-review`
+
+`POST /v1/organisations/{organisation_id}/origin-assessments/{assessment_id}/record-review`
+
+### Evidence
+
+`POST /v1/organisations/{organisation_id}/origin-assessments/{assessment_id}/evidence`
+
+`GET /v1/organisations/{organisation_id}/origin-assessments/{assessment_id}/evidence`
+
+All endpoints must verify authentication, membership, permissions and ownership of referenced records.
+
+Never allow an organisation to attach another organisation's product, supplier or document to an assessment.
+
+---
+
+## 10. Frontend implementation
+
+Add a Rules of Origin section to TradeBridge.
+
+### A. Product origin workspace
+
+From a product detail page, users should be able to open:
+
+**Origin & FTA Eligibility**
+
+Show:
+
+- Product classification.
+- Selected trade agreement.
+- Applicable origin rule.
+- Material composition.
+- Material origin.
+- Processing steps.
+- Evidence status.
+- Assessment history.
+
+### B. Origin assessment workflow
+
+Create a straightforward multi-section workflow.
+
+Section 1 — Select trade route.
+
+- Exporting country.
+- Destination country.
+- Agreement.
+
+Section 2 — Classification.
+
+- Classification system.
+- Classification code.
+- Rule matched.
+- Rule source.
+
+Section 3 — Materials.
+
+- Material.
+- Percentage.
+- Supplier.
+- Country of origin.
+- Evidence status.
+
+Section 4 — Manufacturing.
+
+- Manufacturing country.
+- Processing steps.
+- Supporting details.
+
+Section 5 — Evidence.
+
+- Supplier declarations.
+- Supporting documents.
+- Missing evidence.
+
+Section 6 — Assessment.
+
+Display the result in understandable language.
+
+Do not hide the legal rule behind a generic score.
+
+### C. Assessment result
+
+Display separate sections:
+
+**Tariff status**
+
+- Is a preferential tariff available?
+- Is it currently applicable?
+- Is it scheduled for a future date?
+
+**Origin status**
+
+- Potentially qualifying.
+- Does not qualify based on supported rule checks.
+- Insufficient information.
+- Requires human review.
+
+**Missing information**
+
+List each missing input and explain why it matters.
+
+**Evidence**
+
+List supporting documents and their verification status.
+
+**Sources**
+
+Show the actual legal source and annex reference.
+
+### D. Human review
+
+Allow an authorised user to:
+
+- Review an assessment.
+- Add comments.
+- Mark it reviewed.
+- Reject it with an explanation.
+
+Do not imply that an internal company review is an official customs determination.
+
+### E. Assessment history
+
+Show previous assessments with:
+
+- Date.
+- Product.
+- Agreement.
+- Status.
+- Reviewer.
+- Version.
+
+Do not overwrite previous finalised assessments.
+
+---
+
+## 11. Integration with Trade Intelligence
+
+Integrate the existing Phase 4 tariff engine.
+
+The origin engine must retrieve tariff availability separately from origin eligibility.
+
+Example:
+
+A product may have a future scheduled preferential tariff, but its current origin assessment may be incomplete.
+
+The UI should display both facts independently.
+
+Never convert a potentially qualifying origin result into a currently claimable preferential tariff unless the tariff and legal applicability checks also pass.
+
+Do not duplicate tariff calculations.
+
+---
+
+## 12. Security and data isolation
+
+Enable RLS on every new organisation-scoped table.
+
+Test:
+
+- Cross-organisation origin assessment access.
+- Cross-organisation supplier declaration access.
+- Cross-organisation evidence access.
+- Cross-organisation processing-step modification.
+- Revoked membership.
+- Viewer permissions.
+- Reviewer permissions.
+
+Use the existing transaction-scoped database security approach.
+
+Do not use privileged access to bypass tenant isolation.
+
+Keep public legal reference data separate from private company assessments.
+
+---
+
+## 13. Testing
+
+Add deterministic tests for:
+
+- Verified origin rule retrieval.
+- Missing origin rule.
+- Invalid classification match.
+- Incomplete material information.
+- Wholly obtained rule evaluation where supported.
+- Change in tariff classification where supported.
+- Regional value content where supported.
+- Bilateral cumulation where supported.
+- Unsupported legal rule.
+- Missing supplier evidence.
+- Expired or inapplicable agreement.
+- Human review requirement.
+- Assessment history preservation.
+- Cross-organisation access rejection.
+
+Use real legal rule fixtures from verified sources.
+
+Do not create fictional legal rules just to make tests pass.
+
+Run all Phase 1–4 regression tests.
+
+---
+
+## 14. Strict anti-bloat requirements
+
+Do not add:
+
+- AI agents.
+- LangChain.
+- LlamaIndex.
+- Vector databases.
+- Qdrant.
+- Redis.
+- Kafka.
+- NATS.
+- Microservices.
+- A custom workflow engine.
+- A legal reasoning LLM.
+- An unnecessary rules-engine framework.
+- Duplicate supplier or document systems.
+
+Use straightforward Rust modules and PostgreSQL.
+
+Keep legal rules as versioned data, not scattered hardcoded conditions.
+
+Only add a dependency when there is a clear technical requirement.
+
+---
+
+## 15. Definition of done
+
+Phase 5 is complete when:
+
+1. Actual legal origin rules are researched and documented.
+2. Initial verified product-specific rules are stored.
+3. Products can record manufacturing and processing information.
+4. Supplier declarations can be recorded.
+5. Origin assessments can be created.
+6. Supported rule checks are deterministic.
+7. Unsupported rules require human review.
+8. Missing evidence is clearly identified.
+9. Tariff availability and origin eligibility remain separate.
+10. Assessments retain their history.
+11. Cross-tenant access is blocked.
+12. Migrations apply successfully.
+13. Frontend production build succeeds.
+14. Rust tests pass.
+15. Previous regression tests pass.
+
+If the legal source material is not sufficient to implement a particular rule safely, document the limitation instead of fabricating functionality.
+
+## 16. Final report
+
+Provide:
+
+- Official legal sources researched.
+- Origin framework summary.
+- Product-specific rules actually implemented.
+- Rules not yet supported.
+- Database migrations.
+- API endpoints.
+- Assessment logic.
+- Evidence workflow.
+- Security implementation.
+- Tests executed and results.
+- Dependencies added.
+- Remaining legal and technical limitations.
+
+Do not begin Phase 6.
+
+Stop after Phase 5 and wait for my review.

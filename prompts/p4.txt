@@ -1,0 +1,754 @@
+# TRADEBRIDGE — PROMPT 5: PHASE 4 — INDIA–EU TRADE INTELLIGENCE & TARIFF ENGINE
+
+You are continuing development of TradeBridge, an India–EU Cross-Border Trade Workspace.
+
+The master specification and completed Phase 1, Phase 2 and Phase 3 implementations are the source of truth.
+
+Your task is to implement the first version of the Trade Intelligence Engine, focusing on product classification records, tariff research, FTA tariff schedules and landed-cost calculations.
+
+This module is a core commercial feature of TradeBridge.
+
+It must provide reliable, traceable and understandable trade information.
+
+Do not implement the complete rules-of-origin engine, compliance engine, OCR, AI agents or shipment management in this phase.
+
+## 1. Primary objective
+
+Build a system where an organisation can:
+
+1. Select one of its products.
+2. Select an export country and destination country.
+3. Review the product's classification information.
+4. View available import tariff information.
+5. Compare existing MFN duty with the relevant FTA tariff schedule.
+6. Understand when an FTA tariff becomes applicable.
+7. See whether the tariff information is verified, estimated or requires review.
+8. Calculate an indicative landed cost.
+9. View the official sources supporting the result.
+
+The initial demonstration corridor is:
+
+**India → Germany**
+
+However, the architecture must support:
+
+- India → all EU member states.
+- EU → India.
+- Other trade corridors in future.
+- Multiple product categories.
+
+Do not hardcode Germany-specific tariff logic.
+
+## 2. Research before implementation
+
+Do not start by writing tariff calculations.
+
+First research the official source material.
+
+Use these sources as the initial research set:
+
+### India–EU agreement
+
+European Commission agreement text and annexes:
+
+https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/india/eu-india-agreements/text-agreements_en
+
+Prioritise:
+
+- Chapter 2 — Market Access for Goods.
+- Annex 2-A — Tariff Commitments.
+- Chapter 3 — Rules of Origin.
+- Chapter 4 — Customs and Trade Facilitation.
+
+### PIB India–EU FTA FAQ
+
+https://www.pib.gov.in/FaqDetails.aspx?id=161115&NoteId=161115&ModuleId=4&reg=48&lang=2
+
+Read the FAQ and extract relevant information.
+
+### EU tariff information
+
+EU TARIC:
+
+https://taxation-customs.ec.europa.eu/online-services/online-services-and-databases-customs/eu-customs-tariff-taric_en
+
+EU Access2Markets:
+
+https://trade.ec.europa.eu/access-to-markets/en/home
+
+### India tariff information
+
+DGFT:
+
+https://www.dgft.gov.in/
+
+CBIC:
+
+https://www.cbic.gov.in/
+
+Use additional official government sources only where necessary.
+
+### Legal-status verification
+
+Check the current legal status of the India–EU agreement using the official EU Council treaty record and relevant official publications.
+
+https://www.consilium.europa.eu/en/documents/treaties-agreements/agreement/?docLanguage=en&id=2026023
+
+Do not assume that signing means the agreement is already in force.
+
+Record the status and verification date.
+
+The system must distinguish:
+
+- Negotiated.
+- Signed.
+- Ratification pending.
+- Ratified.
+- Provisionally applied.
+- In force.
+- Suspended.
+- Terminated.
+
+Use only the status supported by current official evidence.
+
+### Research deliverables
+
+Create:
+
+`docs/research/fta-status.md`
+
+Include:
+
+- Current legal status.
+- Relevant official dates.
+- Entry-into-force status.
+- Verification date.
+- Official sources.
+- Unresolved legal questions.
+
+Create:
+
+`docs/research/tariff-source-matrix.md`
+
+Include:
+
+- Source.
+- Jurisdiction.
+- Data provided.
+- Update frequency, if known.
+- Access method.
+- Reliability.
+- Limitations.
+- Integration possibilities.
+
+Create:
+
+`docs/research/initial-tariff-dataset.md`
+
+Research a small initial dataset of 10–20 textile and apparel products.
+
+Do not attempt to load every tariff line in this phase.
+
+For every researched product, capture:
+
+- Product description.
+- Candidate HS code.
+- Indian ITC-HS code, if verified.
+- EU CN/TARIC code, if verified.
+- Existing MFN rate.
+- Relevant FTA rate, if legally applicable or scheduled.
+- FTA staging category.
+- Effective date or conditions.
+- Quota or exclusion, if applicable.
+- Other relevant trade measures.
+- Source document.
+- Source location or annex reference.
+- Verification status.
+
+Never fabricate missing rates or classifications.
+
+If information cannot be verified, mark it unavailable.
+
+## 3. Important tariff data rules
+
+These rules are mandatory.
+
+### A. Classification systems
+
+Keep separate:
+
+- International HS nomenclature.
+- Indian ITC-HS.
+- EU Combined Nomenclature.
+- EU TARIC.
+
+Do not treat HS6, ITC-HS and CN/TARIC codes as interchangeable.
+
+Support parent-child relationships and code versions where appropriate.
+
+Do not automatically map an HS6 code to a complete national tariff code without verification.
+
+### B. Tariff rates
+
+Store rates with:
+
+- Rate value.
+- Rate type.
+- Currency or unit where relevant.
+- Jurisdiction.
+- Product classification.
+- Origin country.
+- Destination country.
+- Valid-from date.
+- Valid-to date, where known.
+- Source.
+- Verification status.
+
+Support different rate types:
+
+- Ad valorem.
+- Specific duty.
+- Compound duty.
+- Mixed duty.
+- Preferential duty.
+- MFN duty.
+
+Do not assume every tariff is a simple percentage.
+
+### C. Missing information
+
+Never replace missing tariff data with zero.
+
+Use explicit result states:
+
+- CONFIRMED.
+- ESTIMATED.
+- FTA_NOT_YET_APPLICABLE.
+- REQUIRES_CLASSIFICATION_REVIEW.
+- REQUIRES_SOURCE_VERIFICATION.
+- DATA_UNAVAILABLE.
+
+A missing rate must remain missing.
+
+### D. FTA status
+
+The tariff engine must consider the agreement's legal status and product-specific staging.
+
+Do not show an FTA rate as currently claimable when the agreement is only signed or awaiting entry into force.
+
+If a rate is scheduled for a future date, clearly label it as a future scheduled rate.
+
+Do not treat a future preferential rate as the current payable rate.
+
+## 4. Database schema
+
+Inspect existing product and classification tables before designing migrations.
+
+Do not duplicate existing classification records.
+
+Create only the additional tables needed.
+
+### A. tariff_sources
+
+Stores official tariff source metadata.
+
+Fields:
+
+- id UUID primary key.
+- source_name TEXT NOT NULL.
+- source_url TEXT NOT NULL.
+- jurisdiction TEXT.
+- source_type TEXT.
+- last_checked_at TIMESTAMPTZ.
+- notes TEXT.
+- created_at TIMESTAMPTZ.
+
+### B. trade_agreements
+
+Fields:
+
+- id UUID primary key.
+- agreement_name TEXT NOT NULL.
+- exporting_country CHAR(2) NOT NULL.
+- importing_country_or_region TEXT NOT NULL.
+- legal_status TEXT NOT NULL.
+- signed_at DATE nullable.
+- entered_into_force_at DATE nullable.
+- provisionally_applied_at DATE nullable.
+- source_id UUID nullable.
+- last_verified_at TIMESTAMPTZ.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Store country or region identifiers consistently.
+
+Do not hardcode the EU as Germany.
+
+### C. tariff_schedules
+
+Fields:
+
+- id UUID primary key.
+- agreement_id UUID nullable.
+- jurisdiction TEXT NOT NULL.
+- schedule_name TEXT NOT NULL.
+- schedule_version TEXT nullable.
+- effective_from DATE nullable.
+- effective_to DATE nullable.
+- source_id UUID NOT NULL.
+- verification_status TEXT NOT NULL.
+- created_at TIMESTAMPTZ.
+
+### D. tariff_records
+
+Fields:
+
+- id UUID primary key.
+- tariff_schedule_id UUID nullable.
+- classification_system TEXT NOT NULL.
+- classification_code TEXT NOT NULL.
+- origin_country CHAR(2) NOT NULL.
+- destination_country TEXT NOT NULL.
+- rate_type TEXT NOT NULL.
+- rate_value NUMERIC nullable.
+- rate_unit TEXT nullable.
+- currency_code CHAR(3) nullable.
+- staging_category TEXT nullable.
+- valid_from DATE nullable.
+- valid_to DATE nullable.
+- source_id UUID NOT NULL.
+- verification_status TEXT NOT NULL.
+- notes TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+### E. tariff_measures
+
+Use this only if the research demonstrates a need to represent additional measures separately from basic duty records.
+
+Potential fields:
+
+- id UUID primary key.
+- tariff_record_id UUID.
+- measure_type TEXT.
+- description TEXT.
+- conditions JSONB.
+- source_id UUID.
+- created_at TIMESTAMPTZ.
+
+Do not overbuild this table.
+
+### F. landed_cost_calculations
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- created_by UUID NOT NULL.
+- origin_country CHAR(2) NOT NULL.
+- destination_country CHAR(2) NOT NULL.
+- product_value NUMERIC NOT NULL.
+- currency_code CHAR(3) NOT NULL.
+- freight_cost NUMERIC.
+- insurance_cost NUMERIC.
+- other_costs NUMERIC.
+- duty_amount NUMERIC nullable.
+- import_vat_amount NUMERIC nullable.
+- estimated_landed_cost NUMERIC nullable.
+- calculation_status TEXT NOT NULL.
+- assumptions JSONB.
+- created_at TIMESTAMPTZ.
+
+Do not persist unnecessary duplicated tariff data. Keep references to the source tariff records used for calculations.
+
+Use appropriate constraints and indexes.
+
+## 5. Tariff engine architecture
+
+Implement a small deterministic tariff calculation module in Rust.
+
+Suggested structure:
+
+`services/api/src/modules/trade_intelligence/`
+
+Keep the implementation modular:
+
+- classification.rs
+- tariff.rs
+- tariff_lookup.rs
+- landed_cost.rs
+- models.rs
+- validation.rs
+
+Do not build a generic rules engine.
+
+### Tariff lookup inputs
+
+- Origin country.
+- Destination country.
+- Classification system.
+- Classification code.
+- Relevant calculation date.
+
+### Tariff lookup output
+
+Return:
+
+- Product classification.
+- Origin.
+- Destination.
+- Current applicable MFN information, when available.
+- FTA scheduled rate, when available.
+- Whether preferential treatment is currently applicable.
+- Relevant effective date.
+- Staging category.
+- Verification status.
+- Official sources.
+- Warnings and missing information.
+
+Keep the legal applicability decision separate from the mathematical rate calculation.
+
+### Historical and future rates
+
+The lookup must respect valid-from and valid-to dates.
+
+Support historical queries where data is available.
+
+Support future scheduled rates without incorrectly presenting them as current rates.
+
+If tariff data overlaps or conflicts, flag the conflict instead of choosing a rate silently.
+
+## 6. Initial tariff data import
+
+Build a simple, auditable import mechanism.
+
+Start with CSV or structured JSON imports.
+
+Each imported record must include:
+
+- Source ID.
+- Source document.
+- Classification system.
+- Classification code.
+- Origin.
+- Destination.
+- Rate.
+- Rate type.
+- Validity dates.
+- Verification status.
+
+Requirements:
+
+- Validate records before importing.
+- Produce an import summary.
+- Reject malformed records.
+- Detect duplicates.
+- Preserve source references.
+- Avoid silent overwrites.
+- Support review before publishing tariff records.
+
+Do not create a complicated ETL platform.
+
+Do not scrape websites aggressively.
+
+Do not assume official websites offer stable APIs unless verified.
+
+Document any manual research and import process.
+
+## 7. Landed-cost calculator
+
+Implement a transparent landed-cost calculator.
+
+Initial calculation inputs:
+
+- Product value.
+- Currency.
+- Quantity.
+- Freight.
+- Insurance.
+- Other relevant costs.
+- Customs duty information, if verified.
+- Import VAT information, if verified.
+
+The calculation should show individual cost components.
+
+At minimum, distinguish:
+
+1. Goods value.
+2. Freight.
+3. Insurance.
+4. Customs value.
+5. Customs duty.
+6. Import VAT, when the applicable basis and rate are verified.
+7. Other costs.
+8. Estimated landed cost.
+
+Do not assume that every Incoterm uses the same cost basis.
+
+Do not assume freight and insurance are always included in customs value in the same way.
+
+Represent the customs valuation method and its assumptions explicitly.
+
+Do not calculate a tax amount when the necessary inputs or verified rate are missing.
+
+Use decimal-safe financial arithmetic.
+
+Do not use floating-point arithmetic for monetary calculations.
+
+Clearly explain that the result is an estimate and that actual customs valuation, classification and tax treatment must be confirmed.
+
+## 8. Rust API endpoints
+
+Implement:
+
+### Trade intelligence
+
+`GET /v1/trade-intelligence/agreement-status`
+
+Returns the current stored agreement status and verification date.
+
+`GET /v1/trade-intelligence/tariffs/lookup`
+
+Inputs:
+
+- origin_country.
+- destination_country.
+- classification_system.
+- classification_code.
+- date.
+
+Returns tariff information and source references.
+
+`GET /v1/trade-intelligence/classifications/search`
+
+Search the available researched classification dataset.
+
+Do not claim this is an exhaustive classification database.
+
+`POST /v1/organisations/{organisation_id}/landed-cost-calculations`
+
+Calculate and save an organisation-scoped landed-cost calculation.
+
+`GET /v1/organisations/{organisation_id}/landed-cost-calculations`
+
+List saved calculations.
+
+`GET /v1/organisations/{organisation_id}/landed-cost-calculations/{calculation_id}`
+
+Retrieve a saved calculation.
+
+All organisation-scoped endpoints must enforce authentication, active membership and appropriate permissions.
+
+Public or shared tariff reference data must never expose private organisation records.
+
+## 9. Frontend implementation
+
+Build a Trade Intelligence section.
+
+Add it to the existing sidebar.
+
+### A. Trade Intelligence overview
+
+Show:
+
+- Agreement legal status.
+- Last verification date.
+- Available tariff datasets.
+- Supported corridors.
+- Data limitations.
+
+Do not display invented statistics.
+
+### B. Tariff lookup
+
+Create a simple form with:
+
+- Origin country.
+- Destination country.
+- Product classification system.
+- Classification code.
+- Calculation date.
+
+Display:
+
+- Classification information.
+- MFN rate.
+- FTA scheduled rate.
+- Current applicability.
+- Effective date.
+- Staging category.
+- Verification status.
+- Sources.
+- Warnings.
+
+Use clear visual distinction between:
+
+- Currently applicable rate.
+- Future scheduled rate.
+- Estimated rate.
+- Unverified information.
+- Unavailable information.
+
+### C. Product-linked tariff lookup
+
+Allow the user to select a product from Product Master.
+
+Pre-fill available classification information.
+
+If classification is missing, explain that the user must add or review it.
+
+Never invent a code to complete the form.
+
+### D. Landed-cost calculator
+
+Create a simple calculator interface.
+
+Show an itemised result.
+
+Make assumptions visible and editable.
+
+Allow the user to save the calculation.
+
+Do not hide calculation assumptions behind a tooltip.
+
+### E. Source transparency
+
+Every tariff result must provide a way to inspect its source.
+
+Display:
+
+- Source name.
+- Source link.
+- Relevant document or annex.
+- Verification date.
+- Record status.
+
+Do not show unsupported claims without a source.
+
+## 10. Security and multi-tenancy
+
+Keep tariff reference data separate from private company information.
+
+Public tariff reference data can be read by authenticated users according to product policy.
+
+Private landed-cost calculations must be organisation-scoped.
+
+Implement RLS and API permission checks.
+
+Verify:
+
+- Organisation A cannot access Organisation B's calculations.
+- A user cannot save a calculation against another organisation's product.
+- A user who loses organisation membership loses access.
+- Public tariff data does not reveal private customer data.
+
+Follow the established transaction-scoped RLS model.
+
+## 11. Testing
+
+Implement tests for:
+
+### Tariff lookup
+
+- Valid tariff record.
+- Missing tariff record.
+- Historical rate.
+- Future scheduled rate.
+- Expired rate.
+- Conflicting tariff records.
+- Unverified rate.
+- Different classification systems.
+- FTA signed but not in force.
+- FTA in force with a valid preferential rate.
+
+### Legal applicability
+
+- Signed agreement does not automatically activate preferences.
+- Future effective date is respected.
+- Missing legal status prevents preferential applicability.
+- Missing classification prevents a confirmed lookup.
+
+### Landed cost
+
+- Ad valorem duty.
+- Specific duty where data is available.
+- Missing tariff rate.
+- Currency handling.
+- Decimal precision.
+- Import VAT with verified inputs.
+- Invalid or incomplete customs valuation assumptions.
+
+### Security
+
+- Cross-organisation calculation access rejected.
+- Invalid product ownership rejected.
+- Public tariff records accessible only according to intended policy.
+
+Run all previous regression tests.
+
+## 12. Strict anti-bloat rules
+
+Do not add:
+
+- Redis.
+- Kafka.
+- NATS.
+- Qdrant.
+- Vector databases.
+- LangChain.
+- LlamaIndex.
+- AI agents.
+- Microservices.
+- A separate tariff database.
+- A complex ETL framework.
+- An external paid tariff API without explicit approval.
+- Fake tariff datasets.
+- Hardcoded tariff rates inside calculation functions.
+
+Keep tariff data in PostgreSQL.
+
+Keep calculations deterministic and testable.
+
+Do not add dependencies unless necessary.
+
+## 13. Definition of done
+
+Phase 4 is complete when:
+
+1. Official tariff research is documented.
+2. Agreement legal status is documented and date-verified.
+3. Initial researched dataset contains 10–20 traceable product records, or clearly documents why fewer could be verified.
+4. Tariff records can be imported and validated.
+5. Tariff lookup works for available data.
+6. Future and current rates are clearly distinguished.
+7. FTA applicability is legally gated.
+8. Landed-cost calculations work with verified inputs.
+9. Users can inspect tariff sources.
+10. Organisation calculations are isolated.
+11. Migrations apply successfully.
+12. Frontend production build succeeds.
+13. Rust tests pass.
+14. Existing regression tests pass.
+
+## 14. Final report
+
+Provide:
+
+- Research findings.
+- Current verified agreement status.
+- Official sources used.
+- Initial tariff dataset summary.
+- Database migrations.
+- API endpoints.
+- Tariff calculation logic.
+- Legal applicability safeguards.
+- Landed-cost formulas and assumptions.
+- Tests executed and results.
+- Dependencies added.
+- Data limitations.
+- Manual work still required.
+
+Do not begin Phase 5.
+
+Stop after Phase 4 and wait for my review.
