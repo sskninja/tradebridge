@@ -1,0 +1,620 @@
+# TRADEBRIDGE — COMPONENT CONSOLIDATION, FORMULA & RULE CONFIGURATION, AND COMPLETE END-TO-END TESTING
+
+You are working on the existing TradeBridge application.
+
+Your task is to make the existing application consistent, configurable, testable, and ready for controlled real-user testing.
+
+This is an extension of the existing codebase. Do not rebuild the application or replace working functionality.
+
+## 1. FIRST: AUDIT THE EXISTING APPLICATION
+
+Before changing code:
+
+1. Inspect the complete frontend, Rust API, database migrations, authentication, permissions and existing modules.
+2. Inspect all existing shadcn/ui components and any installed shadcn Blocks.
+3. Inspect the existing design system, shared layouts, forms, tables, dialogs, navigation and reusable feature components.
+4. Identify duplicated components, inconsistent styling and screens that use different implementations for the same purpose.
+5. Inspect existing tests and determine which user journeys are currently covered.
+6. Create `docs/testing/current-state-audit.md`.
+
+Do not assume that previous implementation phases were completed correctly. Verify actual functionality.
+
+## 2. REUSE COMPONENTS — DO NOT CREATE DUPLICATES
+
+Use the existing stack:
+
+- Next.js App Router
+- TypeScript strict mode
+- Tailwind CSS
+- shadcn/ui
+- shadcn Blocks
+- Lucide icons
+- Existing UI UX Pro Max skill, if installed
+
+Establish one reusable component system.
+
+Reuse existing components for:
+
+- Buttons and action menus
+- Inputs and text areas
+- Selects and searchable selects
+- Date pickers
+- Dialogs and confirmation dialogs
+- Sheets and side panels
+- Tabs and breadcrumbs
+- Badges and status indicators
+- Cards and summary sections
+- Tables and data tables
+- Pagination and filters
+- Tooltips and popovers
+- Alerts and notifications
+- Empty states and loading skeletons
+- Form layouts and validation messages
+- Sidebar and navigation
+
+Before creating any component, search for an existing equivalent.
+
+If a component already exists, improve and reuse it rather than creating another version.
+
+Create a shared component only when a genuine reusable component does not already exist.
+
+Do not introduce another UI framework or unnecessary dependencies.
+
+## 3. ADD CONFIGURATION TO THE MAIN APPLICATION
+
+Add a Configuration section to the existing sidebar.
+
+It must contain:
+
+1. Formula Library
+2. Business Rules
+3. Trade Rules & Sources
+4. Versions & Change History
+
+Follow the existing application navigation and design conventions.
+
+Do not create a separate website or independent application.
+
+### 3.1 Formula Library
+
+Create a formula management screen where authorised organisation users can view, test and customise permitted business calculations.
+
+Initial formula categories:
+
+- Landed cost calculation
+- Freight allocation
+- Insurance allocation
+- Customs duty calculation
+- Additional import cost allocation
+- Supplier quotation comparison
+- Buyer margin calculation
+- Currency conversion inputs
+- Organisation-specific pricing calculations
+
+Every formula must have:
+
+- Name
+- Description
+- Category
+- Formula identifier
+- Input variables
+- Input types and units
+- Output type and unit
+- Formula expression
+- Default values where applicable
+- Validation constraints
+- Formula version
+- Status: Draft, In Review, Published, Archived
+- Created by and updated by
+- Created and updated timestamps
+- Effective date where relevant
+
+### Formula editor UX
+
+Build an understandable visual editor.
+
+A business user should not need to write Rust, JavaScript or SQL to configure an ordinary calculation.
+
+Provide:
+
+- Formula name and description
+- Supported input variable selector
+- Supported mathematical operators
+- Parentheses and basic conditional expressions
+- Unit-aware inputs
+- Validation and error messages
+- Formula preview
+- Test input values
+- Calculated output
+- Comparison against the currently published formula
+- Save draft
+- Submit for approval
+- Publish, subject to permissions
+
+Show a readable representation of the formula.
+
+Example:
+
+Landed Cost =
+Product Cost + Freight + Insurance + Customs Duty + Other Costs
+
+Provide a sample test:
+
+Product Cost: 1000 EUR
+Freight: 100 EUR
+Insurance: 20 EUR
+Customs Duty: 50 EUR
+Other Costs: 30 EUR
+
+Expected result: 1200 EUR.
+
+This is an illustrative calculation, not an official tariff assessment.
+
+### Formula execution safety
+
+Do not use eval, arbitrary JavaScript execution, arbitrary SQL or user-supplied code execution.
+
+Implement a small, deterministic and allow-listed expression evaluator.
+
+Support only explicitly approved operators, functions, variables and data types.
+
+Reject:
+- Unknown variables
+- Unsupported functions
+- Invalid units
+- Division by zero
+- Invalid expressions
+- Circular dependencies
+- Out-of-range values
+
+Formula execution must be deterministic and independently tested.
+
+Store the formula version used for each calculation so historical results remain explainable.
+
+### Formula versioning
+
+Never overwrite a published formula in place.
+
+Instead:
+
+1. Clone the published version into a draft.
+2. Allow authorised edits.
+3. Run validation and test cases.
+4. Compare new and existing outputs.
+5. Submit for approval when required.
+6. Publish a new version.
+7. Preserve the old version and its history.
+
+Do not silently recalculate old quotations or purchase orders using a newly published formula.
+
+New calculations should use the currently applicable published version.
+
+Historical records must retain their original formula version and calculation inputs.
+
+### 3.2 Business Rules
+
+Create a separate Business Rules screen.
+
+These are organisation-specific operational policies, not official legal regulations.
+
+Initial examples:
+
+- Require manager approval when a quotation exceeds a configured amount.
+- Flag quotations when delivery time exceeds an organisation threshold.
+- Require a document before a trade project can progress.
+- Notify a buyer when a supplier revises a quotation.
+- Flag a landed cost exceeding an organisation's target.
+- Set internal supplier evaluation thresholds.
+- Define organisation-specific approval steps.
+
+Each rule must include:
+
+- Name
+- Description
+- Category
+- Trigger/event
+- Conditions
+- Action
+- Priority
+- Enabled/disabled status
+- Version
+- Effective date
+- Created by and updated by
+- Audit history
+
+Use a simple structured rule builder.
+
+Example:
+
+WHEN quotation.total_cost > organisation.approval_threshold
+THEN require manager approval.
+
+Provide a safe way to test rules using sample records before publishing.
+
+Do not introduce a general-purpose workflow engine or arbitrary code execution.
+
+### 3.3 Trade Rules & Sources
+
+This screen must be distinct from Business Rules.
+
+It is for controlled official trade data and regulatory information, including:
+
+- Agreement status
+- Tariff schedules
+- HS classification references
+- Rules of origin
+- Product-specific origin requirements
+- Compliance requirements
+- Official source documents
+- Source versions and effective dates
+
+These are not ordinary organisation preferences.
+
+Clients must not be able to freely modify official tariff rates, legal rules of origin or regulatory obligations.
+
+Allow authorised administrators to manage verified source updates through a controlled review and publication process.
+
+Clearly distinguish:
+- Official sourced information
+- System-derived assessments
+- Organisation-specific overrides
+- Unverified or missing information
+
+An organisation override must never masquerade as an official legal rule.
+
+### 3.4 Versions & Change History
+
+Create a unified history screen showing changes to formulas and business rules.
+
+Include:
+
+- Previous version
+- New version
+- Changed fields
+- User responsible
+- Timestamp
+- Approval status
+- Effective date
+- Reason for change
+- Related calculations or records, where available
+
+Support rollback by publishing a new version based on an older version. Do not delete historical versions.
+
+## 4. MULTI-TENANT SECURITY FOR CONFIGURATION
+
+All organisation-specific formulas and business rules must be isolated by organisation.
+
+Implement:
+
+- Existing authentication and permission model
+- Organisation membership checks
+- Role-based access control
+- Tenant isolation
+- Audit events
+- Server-side validation
+- Database constraints where appropriate
+
+A user must never read, edit or publish another organisation's configuration by manipulating a request ID.
+
+Define appropriate permissions for viewing, editing, approving and publishing.
+
+Do not rely on frontend permissions alone.
+
+Do not weaken existing Supabase RLS or Rust API tenant enforcement.
+
+## 5. COMPLETE END-TO-END TESTING
+
+Create a complete testing plan covering every existing TradeBridge module.
+
+Use the existing test framework if one is already established. Otherwise, introduce only the minimum required tools.
+
+Recommended approach:
+
+- Rust unit tests
+- Rust integration tests
+- Frontend component tests
+- Playwright browser end-to-end tests
+
+Use a dedicated test environment and deterministic seed data.
+
+Never run destructive test cleanup against production.
+
+### 5.1 Authentication journey
+
+Test:
+
+1. Register a new account.
+2. Log in.
+3. Refresh the browser.
+4. Confirm the authenticated session persists.
+5. Log out.
+6. Attempt to access protected routes after logout.
+7. Test invalid credentials.
+8. Test expired or invalid tokens.
+9. Test appropriate error messages.
+
+### 5.2 Organisation journey
+
+Test:
+
+1. Create an organisation.
+2. Update organisation details.
+3. Invite a second user.
+4. Accept the invitation.
+5. Assign different roles.
+6. Test role-based permissions.
+7. Attempt cross-organisation access.
+8. Confirm that organisation data is isolated.
+
+### 5.3 Product Master journey
+
+Test:
+
+1. Create a product.
+2. Add product specifications.
+3. Add materials.
+4. Add classification information.
+5. Update the product.
+6. Save an incomplete draft.
+7. Archive a product.
+8. Confirm that related records remain consistent.
+
+### 5.4 Trade intelligence journey
+
+Test:
+
+1. Search a product classification.
+2. View the tariff result.
+3. Check source and effective date.
+4. Test unavailable tariff information.
+5. Test an unverified HS mapping.
+6. Test agreement status.
+7. Verify that missing tariff data is never interpreted as zero duty.
+8. Verify that FTA preferences are not shown as currently applicable unless their legal effective status is confirmed.
+
+### 5.5 Rules of origin and compliance
+
+Test:
+
+1. Run an origin assessment.
+2. Test a product with sufficient evidence.
+3. Test incomplete evidence.
+4. Test an unsupported origin rule.
+5. Verify that uncertain results require review.
+6. Review applicable compliance requirements.
+7. Verify that mandatory, conditional, buyer-specific and voluntary requirements are distinguishable.
+
+### 5.6 Document journey
+
+Test:
+
+1. Upload a PDF.
+2. Upload an Excel document.
+3. Preview a document.
+4. Update document metadata.
+5. Upload a new version.
+6. Test invalid file types and oversized files.
+7. Test OCR processing.
+8. Review and correct extracted fields.
+9. Confirm that private documents cannot be accessed by unauthorised users.
+
+Do not fake successful OCR results when the OCR provider is unavailable.
+
+### 5.7 Trade project and RFQ journey
+
+Test:
+
+1. Create a trade project.
+2. Add products.
+3. Add participants.
+4. Create an RFQ.
+5. Send or share the RFQ with the intended supplier.
+6. Log in as the supplier.
+7. View the RFQ.
+8. Submit a quotation.
+9. Revise the quotation.
+10. Return to the buyer account.
+11. Compare supplier quotations.
+
+Verify that quotations are isolated correctly and previous revisions are preserved.
+
+### 5.8 Quotation comparison and purchase order
+
+Test:
+
+1. Compare two or more quotations.
+2. Verify product quantities and unit prices.
+3. Verify freight and insurance calculations.
+4. Verify tariff and landed-cost outputs.
+5. Verify formula versions used.
+6. Select a quotation.
+7. Accept the quotation.
+8. Generate a purchase order.
+9. Confirm the PO references the correct accepted quotation revision.
+10. Verify that later quotation revisions do not silently alter the PO.
+
+### 5.9 Shipment journey
+
+Test:
+
+1. Create a shipment from an existing PO.
+2. Add shipment details.
+3. Add shipment milestones.
+4. Update shipment status.
+5. Upload related documents.
+6. Test partial shipment handling if implemented.
+7. Verify shipment history.
+8. Verify that the shipment remains linked to the correct PO.
+
+### 5.10 Notifications and tasks
+
+Test:
+
+- New RFQ notification
+- New quotation notification
+- Quotation revision notification
+- Approval notification
+- Shipment status notification
+- Reminder generation
+- Task assignment
+- Notification read/unread state
+
+Verify recipients and organisation boundaries.
+
+### 5.11 Analytics
+
+Test:
+
+- Project counts
+- RFQ counts
+- Supplier quotation comparisons
+- Purchase order totals
+- Shipment summaries
+- Date filters
+- Organisation filters
+- Export functionality, where implemented
+
+Compare displayed aggregates with underlying database records.
+
+### 5.12 Formula and business rule journeys
+
+Test:
+
+1. View an existing formula.
+2. Create a draft formula.
+3. Change an input or expression.
+4. Run valid test cases.
+5. Run invalid test cases.
+6. Test division by zero.
+7. Test unsupported functions.
+8. Compare the draft output against the published formula.
+9. Submit for approval.
+10. Publish with authorised permissions.
+11. Verify version history.
+12. Verify that previous calculations retain their original formula version.
+13. Test organisation isolation.
+14. Create and test a business rule.
+15. Disable and re-enable a rule.
+16. Confirm audit events are generated.
+
+## 6. PLAYWRIGHT END-TO-END TESTS
+
+Implement repeatable browser tests for the critical workflows.
+
+At minimum, automate these complete journeys:
+
+**Journey A — New buyer**
+
+Register → Login → Create organisation → Create product → Create trade project → Create RFQ → Review quotations → Compare landed costs → Accept quote → Generate PO.
+
+**Journey B — Supplier**
+
+Login → Join organisation → Receive RFQ → Review requirements → Submit quotation → Revise quotation → View relevant status.
+
+**Journey C — Shipment**
+
+Login → Open PO → Create shipment → Add milestone → Upload document → Verify updated status.
+
+**Journey D — Configuration**
+
+Login → Open Configuration → Create formula draft → Test formula → Submit for approval → Approve and publish → Verify version history.
+
+**Journey E — Security**
+
+Login as Organisation A → Attempt to access Organisation B's records → Verify access is denied at both frontend and API/database boundaries.
+
+Use stable test selectors and avoid brittle selectors based on styling or arbitrary DOM structure.
+
+Capture screenshots and useful failure logs for failed browser tests.
+
+## 7. TEST DATA AND ENVIRONMENT
+
+Create a documented repeatable testing setup.
+
+Use:
+- Dedicated test database/environment
+- Deterministic test accounts
+- Two separate organisations
+- Buyer and supplier test users
+- Sample textile products
+- Sample quotations
+- Sample purchase orders
+- Sample shipments
+- Sample documents
+- Sample formula and business-rule configurations
+
+Do not use fabricated official tariff or FTA rates as verified real data.
+
+For tests that require external providers, use clearly identified test doubles or mocks. Do not claim external integration was tested when it was mocked.
+
+## 8. VISUAL AND RESPONSIVE QA
+
+Verify the actual application in a browser.
+
+Test:
+- Desktop
+- Tablet
+- Mobile
+
+Review:
+
+- Sidebar and navigation
+- Dashboard
+- Product Master
+- Trade Projects
+- RFQs and quotations
+- Quotation comparison
+- Purchase orders
+- Shipments
+- Documents
+- Tariff and origin screens
+- Compliance screens
+- Formula Library
+- Business Rules
+- Versions and Change History
+
+Check:
+- No broken layouts
+- No horizontal overflow unless intentional
+- No clipped tables or forms
+- Consistent spacing and typography
+- Reused shadcn components
+- Functional buttons and menus
+- Loading, empty, success and error states
+
+Save screenshots of the important screens.
+
+## 9. DELIVERABLES
+
+Create or update:
+
+- `docs/testing/current-state-audit.md`
+- `docs/testing/e2e-test-plan.md`
+- `docs/testing/test-data.md`
+- `docs/testing/test-results.md`
+- `docs/design/component-guidelines.md`
+- `docs/configuration/formula-library.md`
+- `docs/configuration/business-rules.md`
+- `docs/configuration/trade-rules-and-sources.md`
+
+Update `CLAUDE.md` with the correct commands for running tests and the rules for reusing UI components.
+
+The test results must distinguish:
+
+- Passed
+- Failed
+- Blocked
+- Not implemented
+- Not tested
+
+Never report a test as passed unless it was actually executed.
+
+## 10. STRICT SCOPE CONTROL
+
+- Preserve existing working functionality.
+- Reuse components before creating new ones.
+- Do not duplicate existing modules.
+- Do not redesign unrelated screens unless necessary for consistency.
+- Do not rewrite the Rust backend.
+- Do not introduce a new UI framework.
+- Do not introduce Redis, Kafka, microservices

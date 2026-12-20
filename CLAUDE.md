@@ -20,3 +20,10 @@ Build only what the current sprint needs. Keep the codebase small. Avoid unneces
 4. **Anti-Bloat**:
    - No microservices, Kubernetes, Kafka, RabbitMQ, Redis (without proven need), vector DBs, LangChain/LlamaIndex, or duplicate API clients.
    - Every completed module must have tests. Never claim tests passed without running them.
+
+
+## UI Design System (`apps/web`)
+- Use `shadcn/ui` primitives in `apps/web/src/components/ui/` and application patterns in `apps/web/src/components/patterns/` (`PageHeader`, `StatusBadge`, `EmptyState`, `LoadingState`).
+- Use semantic CSS variables from `apps/web/src/styles/globals.css` (`--background`, `--card`, `--foreground`, `--muted`, `--border`, `--accent`) and `.tabular-nums` for all numeric/currency columns.
+- Never add gradients, glowing borders, decorative charts, or unrequested UI libraries.
+- Always wrap data tables in `Table` (`overflow-x-auto`) and keep `AppShell` responsive across desktop and mobile.

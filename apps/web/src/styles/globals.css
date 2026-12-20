@@ -1,32 +1,74 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Clean dark-mode surface & form defaults across workspace pages */
-.dark body {
-  background-color: #020617;
-  color: #f1f5f9;
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --primary: #0f172a;
+  --primary-foreground: #ffffff;
+  --accent: #0f766e;
+  --accent-foreground: #ffffff;
+  --destructive: #be123c;
+  --destructive-foreground: #ffffff;
+  --ring: #0f172a;
+  --radius: 0.5rem;
 }
 
+.dark {
+  --background: #020617;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
+  --primary: #f8fafc;
+  --primary-foreground: #0f172a;
+  --accent: #14b8a6;
+  --accent-foreground: #042f2e;
+  --destructive: #fb7185;
+  --destructive-foreground: #4c0519;
+  --ring: #cbd5e1;
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Preserve dark-mode surface & form consistency across existing pages */
 .dark .bg-white {
-  background-color: #0f172a;
+  background-color: var(--card);
 }
 
 .dark .bg-slate-50 {
-  background-color: #020617;
+  background-color: var(--background);
 }
 
 .dark .bg-slate-100 {
-  background-color: #1e293b;
+  background-color: var(--muted);
 }
 
 .dark .border-slate-200,
 .dark .border-slate-300,
 .dark .border-slate-100 {
-  border-color: #1e293b;
+  border-color: var(--border);
 }
 
 .dark .text-slate-900 {
-  color: #f8fafc;
+  color: var(--foreground);
 }
 
 .dark .text-slate-800 {
@@ -39,13 +81,13 @@
 
 .dark .text-slate-600,
 .dark .text-slate-500 {
-  color: #94a3b8;
+  color: var(--muted-foreground);
 }
 
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #020617;
-  color: #f1f5f9;
+  background-color: var(--background);
+  color: var(--foreground);
   border-color: #334155;
 }

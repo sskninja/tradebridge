@@ -2,8 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { getAccessToken, useActiveOrg } from "@/lib/use-active-org";
+import { PageHeader } from "@/components/patterns/page-header";
+import { StatusBadge } from "@/components/patterns/status-badge";
+import { EmptyState } from "@/components/patterns/empty-state";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface Shipment {
   id: string;
@@ -80,138 +97,133 @@ export default function ShipmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Shipments</h1>
-        <p className="text-sm text-slate-600">
-          Track India–EU shipments, manual milestones, transport costs, and delivery exceptions.
-        </p>
-      </div>
+      <PageHeader
+        title="Shipments"
+        description="Track India–EU shipments, manual milestones, landed freight costs, and delivery exceptions."
+      />
 
-      <form
-        onSubmit={handleCreate}
-        className="grid gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-5"
-      >
-        <input
-          required
-          placeholder="Shipment Ref (e.g. SHP-2026-01)"
-          value={shipmentRef}
-          onChange={(e) => setShipmentRef(e.target.value)}
-          className="sm:col-span-2 rounded border border-slate-300 px-3 py-2 text-sm"
-        />
-        <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="SEA">SEA</option>
-          <option value="AIR">AIR</option>
-          <option value="ROAD">ROAD</option>
-          <option value="RAIL">RAIL</option>
-          <option value="MULTIMODAL">MULTIMODAL</option>
-          <option value="OTHER">OTHER</option>
-        </select>
-        <div className="flex gap-2">
-          <input
-            maxLength={2}
-            value={origin}
-            onChange={(e) => setOrigin(e.target.value.toUpperCase())}
-            className="w-16 rounded border border-slate-300 px-2 py-2 text-sm"
+      {error && <Alert variant="destructive">{error}</Alert>}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Create Shipment</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-5">
+            <Input
+              required
+              placeholder="Shipment Ref (e.g. SHP-2026-01)"
+              value={shipmentRef}
+              onChange={(e) => setShipmentRef(e.target.value)}
+              className="sm:col-span-2"
+            />
+            <Select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="SEA">SEA</option>
+              <option value="AIR">AIR</option>
+              <option value="ROAD">ROAD</option>
+              <option value="MULTIMODAL">MULTIMODAL</option>
+            </Select>
+            <div className="flex gap-2">
+              <Input
+                maxLength={2}
+                placeholder="IN"
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value.toUpperCase())}
+              />
+              <Input
+                maxLength={2}
+                placeholder="DE"
+                value={dest}
+                onChange={(e) => setDest(e.target.value.toUpperCase())}
+              />
+            </div>
+            <Button type="submit">
+              <Plus className="h-4 w-4" />
+              Create
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="grid gap-3 p-4 sm:grid-cols-3">
+          <Input
+            placeholder="Search shipment reference..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
-          <input
-            maxLength={2}
-            value={dest}
-            onChange={(e) => setDest(e.target.value.toUpperCase())}
-            className="w-16 rounded border border-slate-300 px-2 py-2 text-sm"
-          />
-        </div>
-        <button
-          type="submit"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-        >
-          Create Shipment
-        </button>
-        {error && (
-          <p className="sm:col-span-5 rounded bg-red-50 px-3 py-2 text-xs text-red-700">
-            {error}
-          </p>
-        )}
-      </form>
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="BOOKED">BOOKED</option>
+            <option value="DISPATCHED">DISPATCHED</option>
+            <option value="IN_TRANSIT">IN_TRANSIT</option>
+            <option value="DELIVERED">DELIVERED</option>
+          </Select>
+          <Select
+            value={modeFilter}
+            onChange={(e) => setModeFilter(e.target.value)}
+          >
+            <option value="">All modes</option>
+            <option value="SEA">SEA</option>
+            <option value="AIR">AIR</option>
+            <option value="ROAD">ROAD</option>
+          </Select>
+        </CardContent>
+      </Card>
 
-      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search reference or tracking..."
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
+      {shipments.length === 0 ? (
+        <EmptyState
+          title="No shipments found"
+          description="Create a shipment above or link one from an active Trade Project."
         />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">DRAFT</option>
-          <option value="BOOKED">BOOKED</option>
-          <option value="DISPATCHED">DISPATCHED</option>
-          <option value="IN_TRANSIT">IN_TRANSIT</option>
-          <option value="CUSTOMS_CLEARANCE">CUSTOMS_CLEARANCE</option>
-          <option value="DELIVERED">DELIVERED</option>
-          <option value="EXCEPTION">EXCEPTION</option>
-        </select>
-        <select
-          value={modeFilter}
-          onChange={(e) => setModeFilter(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="">All Modes</option>
-          <option value="SEA">SEA</option>
-          <option value="AIR">AIR</option>
-          <option value="ROAD">ROAD</option>
-        </select>
-      </div>
-
-      <div className="rounded-lg border border-slate-200 bg-white p-5">
-        {shipments.length === 0 ? (
-          <p className="text-sm text-slate-500">No shipments recorded yet.</p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-xs text-slate-500">
-              <tr>
-                <th className="py-2">Reference</th>
-                <th className="py-2">Mode</th>
-                <th className="py-2">Corridor</th>
-                <th className="py-2">Status</th>
-                <th className="py-2">Updated</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Reference</TableHead>
+                <TableHead>Mode</TableHead>
+                <TableHead>Corridor</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {shipments.map((s) => (
-                <tr key={s.id}>
-                  <td className="py-2.5 font-medium text-slate-900">
-                    <Link href={`/shipments/${s.id}`} className="hover:underline">
-                      {s.shipment_reference ?? s.id}
+                <TableRow key={s.id}>
+                  <TableCell className="font-mono text-xs font-medium">
+                    <Link
+                      href={`/shipments/${s.id}`}
+                      className="hover:underline"
+                    >
+                      {s.shipment_reference ?? s.id.slice(0, 8)}
                     </Link>
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-600">
-                    {s.transport_mode}
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-600">
+                  </TableCell>
+                  <TableCell>{s.transport_mode}</TableCell>
+                  <TableCell>
                     {s.origin_country ?? "—"} → {s.destination_country ?? "—"}
-                  </td>
-                  <td className="py-2.5">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">
-                      {s.shipment_status}
-                    </span>
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-500">
-                    {new Date(s.updated_at).toLocaleDateString()}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={s.shipment_status} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Link
+                      href={`/shipments/${s.id}`}
+                      className="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline"
+                    >
+                      Timeline →
+                    </Link>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+            </TableBody>
+          </Table>
+        </Card>
+      )}
     </div>
   );
 }

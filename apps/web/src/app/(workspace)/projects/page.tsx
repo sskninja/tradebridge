@@ -2,8 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { getAccessToken, useActiveOrg } from "@/lib/use-active-org";
+import { PageHeader } from "@/components/patterns/page-header";
+import { StatusBadge } from "@/components/patterns/status-badge";
+import { EmptyState } from "@/components/patterns/empty-state";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface TradeProject {
   id: string;
@@ -83,132 +100,125 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Trade Projects
-        </h1>
-        <p className="text-sm text-slate-600">
-          Manage sourcing and export transactions, RFQs, supplier quotations, side-by-side comparison, and Purchase Orders.
-        </p>
-      </div>
+      <PageHeader
+        title="Trade Projects"
+        description="Coordinate sourcing requirements, RFQs, supplier quotations, Purchase Orders, and shipments in one shared workspace."
+      />
 
-      <form
-        onSubmit={handleCreate}
-        className="grid gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-5"
-      >
-        <input
-          placeholder="Reference (e.g. PRJ-2026-01)"
-          value={projectRef}
-          onChange={(e) => setProjectRef(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
-        />
-        <input
-          required
-          placeholder="Project Title *"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="sm:col-span-2 rounded border border-slate-300 px-3 py-2 text-sm"
-        />
-        <select
-          value={direction}
-          onChange={(e) =>
-            setDirection(e.target.value as "IN_TO_EU" | "EU_TO_IN")
-          }
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="IN_TO_EU">India → EU</option>
-          <option value="EU_TO_IN">EU → India</option>
-        </select>
-        <div className="flex gap-2">
-          <input
-            maxLength={2}
-            value={destination}
-            onChange={(e) => setDestination(e.target.value.toUpperCase())}
-            className="w-16 rounded border border-slate-300 px-2 py-2 text-sm"
+      {error && <Alert variant="destructive">{error}</Alert>}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Create Trade Project</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-5">
+            <Input
+              required
+              placeholder="Project title *"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="sm:col-span-2"
+            />
+            <Input
+              placeholder="Ref (e.g. PRJ-2026-01)"
+              value={projectRef}
+              onChange={(e) => setProjectRef(e.target.value)}
+            />
+            <Select
+              value={direction}
+              onChange={(e) =>
+                setDirection(e.target.value as "IN_TO_EU" | "EU_TO_IN")
+              }
+            >
+              <option value="IN_TO_EU">India → EU</option>
+              <option value="EU_TO_IN">EU → India</option>
+            </Select>
+            <div className="flex gap-2">
+              <Input
+                maxLength={2}
+                placeholder="Dest (DE)"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value.toUpperCase())}
+                className="w-20"
+              />
+              <Button type="submit" disabled={submitting} className="flex-1">
+                <Plus className="h-4 w-4" />
+                {submitting ? "Creating..." : "Create"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="grid gap-3 p-4 sm:grid-cols-2">
+          <Input
+            placeholder="Search projects..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
           >
-            {submitting ? "..." : "Create"}
-          </button>
-        </div>
-        {error && (
-          <p className="sm:col-span-5 rounded bg-red-50 px-3 py-2 text-xs text-red-700">
-            {error}
-          </p>
-        )}
-      </form>
+            <option value="">All statuses</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </Select>
+        </CardContent>
+      </Card>
 
-      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search project title or reference..."
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
+      {projects.length === 0 ? (
+        <EmptyState
+          title="No trade projects yet"
+          description="Create your first trade project above to add product requirements, invite suppliers, and issue RFQs."
         />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">DRAFT</option>
-          <option value="OPEN">OPEN</option>
-          <option value="QUOTATIONS_RECEIVED">QUOTATIONS_RECEIVED</option>
-          <option value="AWARDED">AWARDED</option>
-          <option value="ORDER_CREATED">ORDER_CREATED</option>
-          <option value="COMPLETED">COMPLETED</option>
-        </select>
-      </div>
-
-      <div className="rounded-lg border border-slate-200 bg-white p-5">
-        {projects.length === 0 ? (
-          <p className="text-sm text-slate-500">No trade projects yet.</p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-xs text-slate-500">
-              <tr>
-                <th className="py-2">Project</th>
-                <th className="py-2">Reference</th>
-                <th className="py-2">Direction</th>
-                <th className="py-2">Dest</th>
-                <th className="py-2">Status</th>
-                <th className="py-2">Updated</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Project</TableHead>
+                <TableHead>Reference</TableHead>
+                <TableHead>Direction</TableHead>
+                <TableHead>Destination</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {projects.map((p) => (
-                <tr key={p.id}>
-                  <td className="py-2.5 font-medium text-slate-900">
+                <TableRow key={p.id}>
+                  <TableCell className="font-medium">
                     <Link href={`/projects/${p.id}`} className="hover:underline">
                       {p.title}
                     </Link>
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-600">
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-[var(--muted-foreground)]">
                     {p.project_reference ?? "—"}
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-600">
-                    {p.trade_direction}
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-600">
-                    {p.destination_country ?? "—"}
-                  </td>
-                  <td className="py-2.5">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="py-2.5 text-xs text-slate-500">
-                    {new Date(p.updated_at).toLocaleDateString()}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{p.trade_direction}</TableCell>
+                  <TableCell>{p.destination_country ?? "—"}</TableCell>
+                  <TableCell>
+                    <StatusBadge status={p.status} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Link
+                      href={`/projects/${p.id}`}
+                      className="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline"
+                    >
+                      Workspace →
+                    </Link>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+            </TableBody>
+          </Table>
+        </Card>
+      )}
     </div>
   );
 }
