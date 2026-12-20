@@ -1,0 +1,740 @@
+# TRADEBRIDGE — PHASE 13: OFFICIAL TRADE DATA, DATA QUALITY & SOURCE MANAGEMENT
+
+You are working on TradeBridge, an India–EU cross-border trade SaaS platform.
+
+Your task is to establish a reliable, traceable and maintainable trade-data foundation for the existing platform.
+
+This phase focuses on the quality, provenance, validation, versioning and controlled ingestion of official trade information.
+
+**Do not rebuild the tariff, origin or compliance engines. Improve the data powering those existing engines.**
+
+---
+
+## 1. FIRST: AUDIT THE EXISTING DATA ARCHITECTURE
+
+Before writing code:
+
+1. Inspect the complete repository.
+2. Read CLAUDE.md and the architecture documentation.
+3. Inspect all existing Supabase migrations.
+4. Inspect tariff schedules, tariff records and tariff lookup logic.
+5. Inspect origin rules and origin assessments.
+6. Inspect compliance requirements and assessments.
+7. Inspect product classification records.
+8. Inspect existing source references, citations and document storage.
+9. Inspect any existing CSV/JSON import functionality.
+10. Review the Phase 12 integration report if available.
+
+Determine what already exists and what is missing.
+
+Create:
+
+`docs/implementation/phase-13-data-audit.md`
+
+Document:
+
+- Existing data structures.
+- Existing official sources.
+- Missing sources.
+- Data coverage gaps.
+- Duplicate records.
+- Outdated records.
+- Inconsistent classifications.
+- Missing effective dates.
+- Missing source references.
+- Risks to existing calculations.
+
+Do not assume previous phases were completed successfully.
+
+Preserve working implementations.
+
+---
+
+## 2. ESTABLISH AN OFFICIAL SOURCE REGISTRY
+
+Create a central source registry that records where every important trade-data record originates.
+
+Investigate and document the following sources.
+
+### India–EU trade agreement
+
+European Commission:
+
+https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/india/eu-india-agreements/text-agreements_en
+
+Prioritise:
+
+- Chapter 2: National Treatment and Market Access.
+- Annex 2-A: Tariff commitments.
+- Chapter 3: Rules of Origin.
+- Annex 3-A: Introductory Notes.
+- Annex 3-B: Product-Specific Rules of Origin.
+- Annex 3-C: Statement on Origin.
+- Annex 3-D: Authentication and verification.
+- Annex 3-E: Certification of Origin.
+- Chapter 4: Customs and Trade Facilitation.
+- Chapter 5: Sanitary and Phytosanitary Measures.
+- Chapter 6: Technical Barriers to Trade.
+- Chapter 9: Digital Trade.
+- Chapter 12: Small and Medium-Sized Enterprises.
+
+Government of India PIB FAQ:
+
+https://www.pib.gov.in/FaqDetails.aspx?id=161115&NoteId=161115&ModuleId=4&reg=48&lang=2
+
+Use this as an explanatory government source, not as a replacement for the legally authoritative agreement text.
+
+EU Council treaty record:
+
+https://www.consilium.europa.eu/en/documents/treaties-agreements/agreement/?docLanguage=en&id=2026023
+
+### European Union tariff information
+
+EU TARIC:
+
+https://taxation-customs.ec.europa.eu/online-services/online-services-and-databases-customs/eu-customs-tariff-taric_en
+
+EU Access2Markets:
+
+https://trade.ec.europa.eu/access-to-markets/en/home
+
+Research official information on:
+
+- Third-country duties.
+- Preferential duties.
+- Tariff quotas.
+- Additional customs measures.
+- Suspensions.
+- Anti-dumping and countervailing duties.
+- Product-specific import requirements.
+- Effective dates.
+
+### Rules of origin
+
+EU official guide:
+
+https://trade.ec.europa.eu/access-to-markets/en/content/quick-guide-working-rules-origin
+
+Prioritise the actual India–EU agreement text and product-specific origin rules over general explanatory guidance.
+
+### India trade information
+
+Investigate official sources including:
+
+- Directorate General of Foreign Trade (DGFT).
+- Indian Customs / CBIC.
+- Indian Trade Portal.
+- DGFT Certificate of Origin services.
+- Relevant official notifications and customs tariff publications.
+
+DGFT API announcement:
+
+https://www.pib.gov.in/PressReleasePage.aspx?PRID=2307462&lang=1&reg=48
+
+Verify whether any announced API is currently accessible, its authentication requirements and actual integration capabilities.
+
+Do not assume an announced API is publicly available or free.
+
+### European product compliance
+
+Research official sources including:
+
+- EUR-Lex.
+- European Chemicals Agency (ECHA).
+- European Commission product safety resources.
+- Official EU packaging legislation.
+- Relevant sector-specific regulatory authorities.
+
+Examples:
+
+EU Textile Regulation:
+
+https://eur-lex.europa.eu/eli/reg/2011/1007/oj
+
+REACH:
+
+https://echa.europa.eu/regulations/reach/understanding-reach
+
+General Product Safety Regulation:
+
+https://eur-lex.europa.eu/eli/reg/2023/988/oj
+
+Packaging and Packaging Waste Regulation:
+
+https://eur-lex.europa.eu/eli/reg/2025/40/oj
+
+Do not assume these regulations apply identically to every product.
+
+---
+
+## 3. BUILD A CENTRAL SOURCE MANAGEMENT SYSTEM
+
+Implement a reusable source registry.
+
+Use existing tables if suitable. Extend them rather than creating duplicates.
+
+A source record should support:
+
+- Source name.
+- Publishing authority.
+- Source category.
+- Official URL.
+- Jurisdiction.
+- Country or trading bloc.
+- Document or dataset identifier.
+- Publication date.
+- Last verified date.
+- Retrieval date.
+- Effective date.
+- Expiry or supersession date, where applicable.
+- Version.
+- Source format.
+- Verification status.
+- Notes.
+- Internal ownership or review status.
+
+Suggested verification statuses:
+
+- UNVERIFIED
+- VERIFIED
+- OUTDATED
+- SUPERSEDED
+- RETRACTED
+- UNAVAILABLE
+
+Keep the distinction between:
+
+1. The date information was published.
+2. The date information became legally effective.
+3. The date the system retrieved it.
+4. The date someone last verified it.
+
+These dates must never be treated as interchangeable.
+
+Every important tariff, origin and compliance record must have traceable source information.
+
+---
+
+## 4. IMPLEMENT DATA VERSIONING AND PROVENANCE
+
+Trade data changes over time.
+
+The application must be able to explain which dataset was used when a calculation or assessment was performed.
+
+Implement:
+
+- Dataset versions.
+- Source references.
+- Import timestamps.
+- Effective date ranges.
+- Supersession relationships.
+- Data change history.
+- Importer or administrator identity.
+- Record-level provenance where practical.
+
+Do not silently overwrite historical trade data.
+
+When a tariff rate or origin rule changes:
+
+- Preserve the previous version.
+- Record the new version.
+- Record its effective date.
+- Identify affected records.
+- Ensure future calculations use the correct effective version.
+
+Existing historical calculations must retain their original assumptions and data references.
+
+Where an existing calculation cannot be reproduced because its source data is missing, identify that limitation explicitly.
+
+---
+
+## 5. TARIFF DATA QUALITY
+
+Improve the tariff data pipeline without changing the fundamental tariff engine unnecessarily.
+
+Maintain clear distinctions between:
+
+- HS6.
+- Indian ITC-HS.
+- EU Combined Nomenclature (CN).
+- EU TARIC codes.
+
+Do not assume these classification systems have identical codes or descriptions.
+
+Implement validation for:
+
+- Code format.
+- Code hierarchy.
+- Jurisdiction.
+- Country of origin.
+- Destination market.
+- Currency.
+- Rate type.
+- Effective date.
+- Expiry date.
+- Preferential versus MFN rate.
+- Applicable trade agreement.
+- Tariff staging category.
+- Source reference.
+
+Support different duty representations where relevant, such as:
+
+- Ad valorem.
+- Specific duty.
+- Compound duty.
+- Mixed duty.
+- Quota-dependent treatment.
+
+Do not represent every tariff as a simple percentage.
+
+For any unsupported duty type, return an explicit unsupported or review-required result.
+
+### Agreement status
+
+The platform must distinguish:
+
+- Negotiated.
+- Signed.
+- Ratification pending.
+- Ratified.
+- Provisionally applied.
+- In force.
+- Suspended.
+- Terminated.
+
+Verify the current status using authoritative legal and government sources.
+
+Never infer that an agreement is in force merely because it has been signed or announced.
+
+A preferential tariff must only be presented as applicable when the legal effective date and all relevant conditions have been verified.
+
+### Missing tariff information
+
+Never:
+
+- Replace missing tariff data with zero.
+- Invent preferential rates.
+- Assume all products qualify for FTA benefits.
+- Treat a proposed concession as an active concession.
+- Treat a tariff commitment as immediately effective without checking its staging.
+
+Use the existing explicit result states wherever possible.
+
+---
+
+## 6. RULES-OF-ORIGIN DATA QUALITY
+
+Improve the existing origin-rule dataset.
+
+For each origin rule, preserve:
+
+- Agreement.
+- Chapter or annex reference.
+- Product classification range.
+- Product-specific rule.
+- Required processing.
+- Material restrictions.
+- Cumulation provisions.
+- Applicable conditions.
+- Effective date.
+- Source reference.
+- Verification status.
+
+Ensure that product-specific rules are linked to the correct classification system and code range.
+
+Do not create generic rules based on other trade agreements.
+
+### Special attention
+
+Verify:
+
+- Bilateral cumulation.
+- Wholly obtained conditions.
+- Product-specific processing requirements.
+- Regional value content, where applicable.
+- Tolerance provisions.
+- Insufficient working or processing.
+- Transport and non-alteration conditions.
+- Proof of origin requirements.
+- Supplier declaration requirements.
+
+Do not implement an origin rule as an executable calculation unless its legal conditions and mathematical interpretation have been verified.
+
+Unsupported or ambiguous rules must remain review-required.
+
+---
+
+## 7. COMPLIANCE DATA QUALITY
+
+Create a structured compliance-source dataset.
+
+Every compliance requirement should have:
+
+- Requirement name.
+- Jurisdiction.
+- Product scope.
+- Relevant product categories.
+- Legal basis.
+- Official source.
+- Effective date.
+- Applicable conditions.
+- Evidence requirements.
+- Verification status.
+- Last reviewed date.
+
+Distinguish:
+
+1. Mandatory legal requirements.
+2. Conditional legal requirements.
+3. Buyer-specific requirements.
+4. Voluntary certifications.
+5. Industry standards.
+
+Support product-level applicability rather than applying the same checklist to every textile product.
+
+Examples worth researching:
+
+- Textile fibre composition and labelling.
+- Chemical restrictions under REACH.
+- General product safety.
+- Packaging obligations.
+- Applicable conformity assessment requirements.
+
+Do not claim a product is compliant simply because the user has uploaded a document.
+
+Preserve the existing distinction between evidence uploaded, evidence reviewed and compliance confirmed.
+
+---
+
+## 8. CLASSIFICATION DATA QUALITY
+
+Improve classification information without pretending to automate legal HS classification.
+
+Support:
+
+- HS code.
+- Jurisdiction-specific classification code.
+- Classification system.
+- Description.
+- Parent code.
+- Product association.
+- Source reference.
+- Verification status.
+- Reviewer.
+- Effective date.
+
+A product may have different classification codes across jurisdictions.
+
+The system should make this visible.
+
+For example:
+
+An Indian exporter may have an Indian ITC-HS code while its European buyer uses an EU CN/TARIC classification.
+
+Do not silently convert one into another.
+
+If a suggested mapping exists, label it as a suggested mapping and require review where necessary.
+
+---
+
+## 9. DATA IMPORT AND VALIDATION PIPELINE
+
+Create a controlled data import system.
+
+Support CSV and JSON initially.
+
+Use the existing technology stack.
+
+Do not introduce a separate data platform.
+
+The import workflow should include:
+
+1. Upload or select a dataset.
+2. Select its data category.
+3. Identify the source.
+4. Parse the input.
+5. Validate its structure.
+6. Validate individual records.
+7. Detect duplicates.
+8. Identify conflicts with existing data.
+9. Generate an import preview.
+10. Display valid and invalid record counts.
+11. Allow authorised review.
+12. Commit validated records.
+13. Record the import history.
+
+Never silently import invalid data.
+
+Provide downloadable validation errors where practical.
+
+For larger datasets:
+
+- Process in controlled batches.
+- Avoid holding the entire dataset in memory unnecessarily.
+- Use transactions appropriately.
+- Make retries safe.
+- Avoid duplicate records during repeated imports.
+
+Keep the importer modular so additional official data formats can be supported later.
+
+---
+
+## 10. SOURCE MONITORING AND CHANGE DETECTION
+
+Build a lightweight framework for checking whether important sources have changed.
+
+Initially support:
+
+- Manual source verification.
+- Scheduled checks where practical.
+- Last-checked timestamps.
+- Source availability status.
+- Dataset review reminders.
+- Change-review tasks.
+
+If an official source changes:
+
+1. Record that a change may have occurred.
+2. Mark the source for review.
+3. Identify affected datasets.
+4. Do not automatically overwrite verified legal information.
+5. Require authorised review before publishing consequential changes.
+
+Do not scrape websites aggressively.
+
+Respect website terms, rate limits and API requirements.
+
+Use official APIs or downloadable datasets where available.
+
+Do not build expensive crawling infrastructure.
+
+If no reliable automated change-detection method exists, implement manual review instead.
+
+---
+
+## 11. INTERNAL DATA ADMINISTRATION
+
+Build a small internal administration interface.
+
+It should allow authorised internal administrators to:
+
+- View registered sources.
+- Add or update source records.
+- Review source verification status.
+- View dataset versions.
+- Inspect import history.
+- Review validation failures.
+- Approve or reject proposed data updates.
+- Identify outdated records.
+- View affected tariff, origin or compliance records.
+
+This must be separate from ordinary organisation users.
+
+Do not expose internal administrative permissions to normal customers.
+
+Use explicit backend authorisation.
+
+Do not create an unrestricted public admin endpoint.
+
+---
+
+## 12. CONNECT DATA QUALITY TO THE EXISTING USER EXPERIENCE
+
+TradeBridge must communicate data confidence clearly.
+
+Where users view a tariff calculation, origin assessment or compliance result, show:
+
+- Source authority.
+- Source reference.
+- Dataset version.
+- Last verified date.
+- Applicable effective date.
+- Whether the result is confirmed, estimated or requires review.
+
+Use concise explanations.
+
+Examples:
+
+- "Based on verified tariff data."
+- "Preferential rate not yet applicable."
+- "Classification requires confirmation."
+- "Origin assessment requires additional evidence."
+- "Source information needs review."
+- "No verified tariff data available for this product."
+
+Do not overload the interface with legal documents.
+
+Provide a source-details view for users who want to inspect the underlying evidence.
+
+Never describe an estimate as a confirmed legal entitlement.
+
+---
+
+## 13. INITIAL DATASET: KEEP IT SMALL AND ACCURATE
+
+Do not attempt to load every product classification or every tariff line.
+
+Start with a controlled dataset covering approximately 10–20 representative textile and apparel products.
+
+Examples:
+
+- Cotton T-shirts.
+- Woven cotton shirts.
+- Polyester garments.
+- Cotton trousers.
+- Home textile products.
+- Bed linen.
+- Towels.
+- Fabric products.
+- Selected textile accessories.
+
+These are research examples, not predefined HS classifications.
+
+For every product:
+
+1. Research the appropriate classification.
+2. Verify the relevant jurisdiction.
+3. Verify tariff information.
+4. Verify applicable agreement conditions.
+5. Verify the corresponding origin rule where available.
+6. Identify relevant compliance requirements.
+7. Attach official source references.
+8. Record effective dates.
+9. Record confidence and verification status.
+
+If information cannot be verified, leave it explicitly unavailable.
+
+Accuracy is more important than dataset size.
+
+---
+
+## 14. TESTING REQUIREMENTS
+
+Create automated tests for:
+
+### Source management
+- Source creation.
+- Source versioning.
+- Source supersession.
+- Source status updates.
+- Missing source references.
+
+### Tariff data
+- Valid and invalid codes.
+- Effective-date selection.
+- Expired tariff records.
+- Preferential versus MFN rates.
+- Missing tariff data.
+- Unsupported duty types.
+- Signed but not yet effective agreements.
+
+### Origin data
+- Product-specific rule matching.
+- Invalid classification ranges.
+- Missing legal conditions.
+- Unverified origin rules.
+- Superseded origin rules.
+
+### Compliance data
+- Product applicability.
+- Conditional requirements.
+- Outdated requirements.
+- Missing legal sources.
+
+### Import pipeline
+- Valid CSV imports.
+- Invalid CSV imports.
+- Duplicate records.
+- Conflicting records.
+- Partial failures.
+- Repeated import attempts.
+- Transaction rollback.
+
+### Security
+- Organisation users cannot access internal data administration.
+- Only authorised administrators can approve datasets.
+- Ordinary users cannot modify verified official datasets.
+- Cross-tenant data access remains blocked.
+
+---
+
+## 15. STRICT TECHNICAL AND ARCHITECTURAL RULES
+
+- Reuse the existing Next.js and Rust architecture.
+- Reuse Supabase PostgreSQL.
+- Use existing authentication and authorisation.
+- Use the existing SQL migration strategy.
+- Keep data ingestion in the appropriate backend service.
+- Use decimal-safe numeric representations for monetary and rate calculations.
+- Preserve historical calculation snapshots.
+- Avoid duplicate source registries.
+- Avoid a second tariff engine.
+- Avoid a second origin engine.
+- Do not introduce Redis, Kafka, Elasticsearch, ClickHouse or vector databases.
+- Do not introduce AI-generated legal data as authoritative data.
+- Do not automatically publish unverified imports.
+- Do not store secrets in frontend code.
+- Do not break existing product, quotation, PO or shipment workflows.
+
+Do not add a paid external data provider unless the need, cost and licensing are explicitly documented and approved.
+
+---
+
+## 16. DOCUMENTATION AND FINAL REPORT
+
+Create:
+
+`docs/implementation/phase-13-data-quality-report.md`
+
+Include:
+
+1. Existing architecture audit.
+2. Official sources investigated.
+3. Sources integrated.
+4. Sources not integrated and why.
+5. Data structures added or modified.
+6. Initial dataset coverage.
+7. Import pipeline functionality.
+8. Data validation rules.
+9. Versioning and provenance design.
+10. Tariff data limitations.
+11. Origin data limitations.
+12. Compliance data limitations.
+13. Automated test results.
+14. Security test results.
+15. Known gaps.
+16. Recommended next steps.
+
+Also create or update:
+
+- `docs/research/official-data-sources.md`
+- `docs/research/data-validation-rules.md`
+- `docs/architecture/data-provenance.md`
+
+Every factual legal or tariff conclusion must point to its authoritative source.
+
+Clearly distinguish official legal text from government explanations and internal interpretations.
+
+---
+
+## 17. DEFINITION OF DONE
+
+Phase 13 is complete when:
+
+- TradeBridge has a central official source registry.
+- Important tariff, origin and compliance records have traceable provenance.
+- Effective dates are correctly handled.
+- Historical data is preserved.
+- Data imports have validation and preview functionality.
+- Duplicate and conflicting records are detected.
+- The initial textile dataset contains only verified or explicitly flagged information.
+- Existing calculation engines consume versioned data correctly.
+- Users can inspect the source behind important results.
+- Unverified or missing data is never silently presented as confirmed.
+- Internal data administration is properly secured.
+- Automated tests pass.
+- Documentation reflects the actual implementation.
+
+If a source cannot be accessed or its legal status cannot be verified, document the limitation instead of inventing an answer.
+
+**STOP after Phase 13. Do not start Phase 14 until explicitly instructed.**

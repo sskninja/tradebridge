@@ -1,0 +1,127 @@
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+};
+use jsonwebtoken::jwk::JwkSet;
+use tower::ServiceExt;
+use tradebridge_api::{
+    auth::JwksVerifier,
+    build_app,
+    config::Config,
+    modules::projects::{
+        models::PoStatus,
+        validation::{can_transition_po, compute_line_total},
+    },
+    AppState,
+};
+use uuid::Uuid;
+
+fn test_app() -> axum::Router {
+    let config = Config {
+        port: 8080,
+        database_url: None,
+        supabase_url: "https://example.supabase.co".to_string(),
+        supabase_jwks_url: "https://example.supabase.co/auth/v1/.well-known/jwks.json".to_string(),
+        cors_allowed_origins: vec!["http://localhost:3000".to_string()],
+    };
+    let state = AppState {
+        db: None,
+        verifier: JwksVerifier::with_static_jwks(
+            JwkSet { keys: vec![] },
+            Some("https://example.supabase.co/auth/v1".to_string()),
+        ),
+    };
+    build_app(state, &config)
+}
+
+#[tokio::test]
+async fn health_endpoint_returns_ok() {
+    let app = test_app();
+    let res = app
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(res.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn protected_multi_tenant_routes_reject_unauthenticated_requests() {
+    let org_id = Uuid::new_v4();
+    let protected_paths = [
+        "/api/v1/me".to_string(),
+        format!("/v1/organisations/{org_id}/products"),
+        format!("/v1/organisations/{org_id}/trade-projects"),
+        format!("/v1/organisations/{org_id}/documents"),
+        format!("/v1/organisations/{org_id}/shipments"),
+        format!("/v1/organisations/{org_id}/tasks"),
+        format!("/v1/organisations/{org_id}/analytics/overview"),
+        "/v1/notifications".to_string(),
+    ];
+
+    for path in protected_paths {
+        let app = test_app();
+        let res = app
+            .oneshot(Request::builder().uri(&path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(
+            res.status(),
+            StatusCode::UNAUTHORIZED,
+            "expected 401 for unauthenticated GET {path}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn invalid_bearer_token_is_rejected_with_401() {
+    let org_id = Uuid::new_v4();
+    let app = test_app();
+    let res = app
+        .oneshot(
+            Request::builder()
+                .uri(format!("/v1/organisations/{org_id}/trade-projects"))
+                .header("Authorization", "Bearer not.a.valid.jwt")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[test]
+fn buyer_supplier_po_lifecycle_and_decimal_precision_are_enforced() {
+    // Buyer -> Supplier PO workflow
+    assert!(can_transition_po(PoStatus::Draft, PoStatus::Issued));
+    assert!(can_transition_po(PoStatus::Issued, PoStatus::Acknowledged));
+    assert!(can_transition_po(
+        PoStatus::Acknowledged,
+        PoStatus::InProduction
+    ));
+    assert!(can_transition_po(
+        PoStatus::InProduction,
+        PoStatus::ReadyForDispatch
+    ));
+    assert!(can_transition_po(
+        PoStatus::ReadyForDispatch,
+        PoStatus::Dispatched
+    ));
+    assert!(can_transition_po(PoStatus::Dispatched, PoStatus::Completed));
+
+    // Invalid skips / post-completion mutations must be blocked
+    assert!(!can_transition_po(PoStatus::Draft, PoStatus::Acknowledged));
+    assert!(!can_transition_po(PoStatus::Completed, PoStatus::Cancelled));
+
+    // Decimal-safe minor-unit arithmetic avoids IEEE-754 drift (e.g. 0.1 + 0.2 style)
+    let total = compute_line_total(3.0, 19.99).expect("valid line total");
+    assert_eq!(total, 59.97);
+    assert!(compute_line_total(-1.0, 10.0).is_err());
+    assert!(compute_line_total(10.0, -0.01).is_err());
+}

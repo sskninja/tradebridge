@@ -1,16 +1,21 @@
 # Current Status
 
-**Active Phase:** Phases 0–7 Implemented (Next.js build verified; Rust `cargo test` blocked on host by Windows Application Control `os error 4551`)
+**Active Phase:** Phase 12 Complete (End-to-End Product Integration & Workflow Validation)
 
 ## Verification Results
-- **Frontend (`apps/web`):** `tsc --noEmit` and `npm.cmd run build` **passed** (13 routes compiled cleanly).
-- **Backend (`services/api`):** `cargo test --manifest-path services\api\Cargo.toml --offline` failed to execute Cargo build scripts due to **Windows Application Control policy (`os error 4551`)** blocking unsigned `build_script_build.exe` in `Downloads`. Needs to be run in a Dev Drive, Linux/WSL2, or CI runner.
+- **Frontend (`apps/web`):** `npm.cmd run typecheck` and `npm.cmd run build` verified on Windows.
+- **Backend (`services/api`):** Verified via GitHub Actions CI (`ubuntu-latest`, `cargo test --manifest-path services/api/Cargo.toml`); local Windows execution in `Downloads` is blocked by Windows Smart App Control (`os error 4551`).
 
-## Implemented Modules
+## Implemented Phases (0–12)
 - **Phase 0:** Official FTA/PIB/EU textile compliance research, source register, open questions, and architecture docs.
 - **Phase 1:** Next.js App Router (`apps/web`) with `@supabase/ssr` cookie auth & middleware; Rust Axum API (`services/api`) with JWKS JWT verification, `/health`, `/api/v1/me`, and structured tracing.
-- **Phase 2:** PostgreSQL migration (`202612200001_organisations.sql`) with RLS, transaction-scoped `begin_authed_tx` in Rust, `/api/v1/organisations` + members, `/login`, `/register`, `/dashboard` shell.
-- **Phase 3:** PostgreSQL migration (`202612200002_products.sql`) with RLS, `/api/v1/organisations/:org_id/products` + materials + classifications, `/products` page.
-- **Phase 4:** PostgreSQL migration (`202612200003_tariffs.sql`), deterministic tariff engine (`calculate_tariff`) with `DATA_UNAVAILABLE` & `FTA_NOT_YET_APPLICABLE` guards, `/api/v1/tariffs/calculate`, `/trade-intelligence` page.
-- **Phase 5:** PostgreSQL migration (`202612200004_origin_compliance.sql`), Chapter 3 origin evaluation (`PENDING_HUMAN_REVIEW`), EU textile compliance checker (`Reg 1007/2011`, `REACH`, `GPSR`, `VerpackG`), `/suppliers` page.
-- **Phase 6 & 7:** PostgreSQL migration (`202612200005_documents_and_projects.sql`), private document metadata + MIME/size validation + reviewable `OcrProvider`, trade projects + participants + status transitions, `/documents`, `/projects`, and `/settings` pages.
+- **Phase 2:** Organisations, members, roles (`OWNER`/`ADMIN`/`MEMBER`/`VIEWER`), invitation token hashing & acceptance (`/invitations/accept`), dark mode support.
+- **Phase 3:** Product Master, 100% material composition validation, specifications, HS/CN8 classifications (`CANDIDATE` → `CONFIRMED`/`REJECTED`), archive/restore.
+- **Phase 4:** Trade Intelligence, FTA agreement status versioning, deterministic tariff lookup, landed cost calculation with explicit missing-rate/unverified-origin safeguards.
+- **Phase 5:** Origin Engine (processing steps, supplier declarations, `NEEDS_HUMAN_REVIEW` gate) and EU Compliance Engine (`Reg 1007/2011`, `REACH`, `GPSR`, `VerpackG`, test records, human review).
+- **Phase 6:** Document Vault with private `trade-documents` bucket, signed download URLs, versioning, and reviewable extraction flow.
+- **Phase 7:** Trade Projects, supplier invitations, RFQs, Quotations, side-by-side Quote Comparison (mixed-currency & missing-shipping warnings), and Purchase Orders.
+- **Phase 8:** Shipments & Logistics tracking, status transitions, items, timeline events, landed freight costs, and exceptions.
+- **Phase 10:** In-app Notifications, preferences, Tasks, and internal scheduler endpoint.
+- **Phase 11:** Analytics & Reporting (`/reports`, `/dashboard`, CSV exports).
+- **Phase 12:** End-to-End integration audit, unified Buyer/Supplier project workspace (`/projects/[id]`), Rust `e2e_integration.rs` test suite, and documentation alignment.
