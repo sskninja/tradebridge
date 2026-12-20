@@ -1,42 +1,75 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 import { getAccessToken, useActiveOrg } from "@/lib/use-active-org";
 
+const DOCUMENT_TYPES = [
+  { value: "COMMERCIAL_INVOICE", label: "Commercial Invoice" },
+  { value: "PROFORMA_INVOICE", label: "Proforma Invoice" },
+  { value: "PACKING_LIST", label: "Packing List" },
+  { value: "PURCHASE_ORDER", label: "Purchase Order" },
+  { value: "BILL_OF_LADING", label: "Bill of Lading" },
+  { value: "AIR_WAYBILL", label: "Air Waybill" },
+  { value: "CERTIFICATE_OF_ORIGIN", label: "Certificate of Origin" },
+  { value: "SUPPLIER_DECLARATION", label: "Supplier Declaration" },
+  { value: "PRODUCT_SPECIFICATION", label: "Product Specification" },
+  { value: "TEST_REPORT", label: "Test Report" },
+  { value: "CUSTOMS_DECLARATION", label: "Customs Declaration" },
+  { value: "OTHER", label: "Other" },
+];
+
 interface DocumentRecord {
   id: string;
-  category: string;
-  filename: string;
-  mime_type: string;
+  original_filename: string | null;
+  display_name: string | null;
+  document_type: string;
   size_bytes: number;
-  verification_status: string;
-  expiry_date: string | null;
+  processing_status: string;
+  created_at: string;
+}
+
+async function computeSha256(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export default function DocumentsPage() {
-  const { orgs, activeOrgId, setActiveOrgId } = useActiveOrg();
+  const { activeOrgId } = useActiveOrg();
   const [docs, setDocs] = useState<DocumentRecord[]>([]);
-  const [category, setCategory] = useState("COMMERCIAL_INVOICE");
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const [docType, setDocType] = useState("COMMERCIAL_INVOICE");
+  const [displayName, setDisplayName] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [expiryDate, setExpiryDate] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const loadDocs = useCallback(async () => {
     if (!activeOrgId) return;
     try {
       const token = await getAccessToken();
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("search", search.trim());
+      if (typeFilter) params.set("document_type", typeFilter);
+      if (statusFilter) params.set("processing_status", statusFilter);
+
       const rows = await apiFetch<DocumentRecord[]>(
-        `/api/v1/organisations/${activeOrgId}/documents`,
+        `/v1/organisations/${activeOrgId}/documents?${params.toString()}`,
         { accessToken: token }
       );
       setDocs(rows);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load documents");
     }
-  }, [activeOrgId]);
+  }, [activeOrgId, search, typeFilter, statusFilter]);
 
   useEffect(() => {
     void loadDocs();
@@ -45,18 +78,19 @@ export default function DocumentsPage() {
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
     if (!activeOrgId) {
-      setError("Create or select an organisation in Settings first.");
+      setError("Select or create an organisation first.");
       return;
     }
     if (!file) {
-      setError("Choose a PDF, PNG, JPEG, or CSV file to upload.");
+      setError("Select a PDF, PNG, JPEG, CSV, or XLSX file.");
       return;
     }
     setError(null);
     setUploading(true);
     try {
-      const supabase = createClient();
+      const checksum = await computeSha256(file);
       const storagePath = `${activeOrgId}/${Date.now()}-${file.name}`;
+      const supabase = createClient();
       const { error: uploadErr } = await supabase.storage
         .from("trade-documents")
         .upload(storagePath, file, { upsert: false });
@@ -66,20 +100,21 @@ export default function DocumentsPage() {
       }
 
       const token = await getAccessToken();
-      await apiFetch(`/api/v1/organisations/${activeOrgId}/documents`, {
+      await apiFetch(`/v1/organisations/${activeOrgId}/documents`, {
         method: "POST",
         accessToken: token,
         body: JSON.stringify({
-          category,
           filename: file.name,
+          display_name: displayName || null,
+          document_type: docType,
           storage_path: storagePath,
           mime_type: file.type || "application/pdf",
           size_bytes: file.size,
-          expiry_date: expiryDate || null,
+          checksum,
         }),
       });
       setFile(null);
-      setExpiryDate("");
+      setDisplayName("");
       await loadDocs();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
@@ -90,72 +125,57 @@ export default function DocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Documents</h1>
-          <p className="text-sm text-slate-600">
-            Private storage for invoices, packing lists, supplier declarations, and lab test reports.
-          </p>
-        </div>
-        {orgs.length > 0 && (
-          <select
-            value={activeOrgId}
-            onChange={(e) => setActiveOrgId(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
-          >
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        )}
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-900">Documents</h1>
+        <p className="text-sm text-slate-600">
+          Private organisation document library with immutable versioning and reviewable OCR extraction. Files are not malware-scanned.
+        </p>
       </div>
 
+      {/* Upload Form */}
       <form
         onSubmit={handleUpload}
-        className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-4"
+        className="grid gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-4"
       >
         <div>
           <label className="block text-xs font-medium text-slate-700">
-            Category
+            Document Type
           </label>
           <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            value={docType}
+            onChange={(e) => setDocType(e.target.value)}
+            className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           >
-            <option value="COMMERCIAL_INVOICE">Commercial Invoice</option>
-            <option value="PACKING_LIST">Packing List</option>
-            <option value="PURCHASE_ORDER">Purchase Order</option>
-            <option value="SUPPLIER_DECLARATION">Supplier Declaration</option>
-            <option value="CERTIFICATE">Certificate</option>
-            <option value="TEST_REPORT">Test Report</option>
-            <option value="SHIPPING_DOCUMENT">Shipping Document</option>
+            {DOCUMENT_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
           </select>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700">
-            File (PDF, PNG, JPEG, CSV)
+            Display Name (Optional)
           </label>
           <input
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.csv"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="mt-1 w-full text-xs text-slate-600"
+            type="text"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="e.g. Inv-2026-001"
+            className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700">
-            Expiry Date (Optional)
+            File (PDF, PNG, JPG, CSV, XLSX)
           </label>
           <input
-            type="date"
-            value={expiryDate}
-            onChange={(e) => setExpiryDate(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="mt-1 w-full text-xs text-slate-600"
           />
         </div>
 
@@ -170,44 +190,85 @@ export default function DocumentsPage() {
         </div>
 
         {error && (
-          <p className="sm:col-span-4 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">
+          <p className="sm:col-span-4 rounded bg-red-50 px-3 py-2 text-xs text-red-700">
             {error}
           </p>
         )}
       </form>
 
+      {/* Filters */}
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search filename..."
+          className="rounded border border-slate-300 px-3 py-2 text-sm"
+        />
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="rounded border border-slate-300 px-3 py-2 text-sm"
+        >
+          <option value="">All Document Types</option>
+          {DOCUMENT_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded border border-slate-300 px-3 py-2 text-sm"
+        >
+          <option value="">All Processing Statuses</option>
+          <option value="UPLOADED">UPLOADED</option>
+          <option value="EXTRACTION_NOT_CONFIGURED">EXTRACTION_NOT_CONFIGURED</option>
+          <option value="EXTRACTED_PENDING_REVIEW">EXTRACTED_PENDING_REVIEW</option>
+          <option value="REVIEWED">REVIEWED</option>
+        </select>
+      </div>
+
+      {/* Document Table */}
       <div className="rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Uploaded Documents
-        </h2>
         {docs.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
-            No documents uploaded yet. Create a private bucket named{" "}
+          <p className="text-sm text-slate-500">
+            No documents found. Upload a document to your private{" "}
             <code className="rounded bg-slate-100 px-1">trade-documents</code>{" "}
-            in Supabase Storage before uploading.
+            bucket above.
           </p>
         ) : (
-          <table className="mt-3 w-full text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs text-slate-500">
               <tr>
-                <th className="py-2">Filename</th>
-                <th className="py-2">Category</th>
+                <th className="py-2">Name</th>
+                <th className="py-2">Type</th>
+                <th className="py-2">Size</th>
                 <th className="py-2">Status</th>
-                <th className="py-2">Expiry</th>
+                <th className="py-2">Uploaded</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {docs.map((d) => (
                 <tr key={d.id}>
-                  <td className="py-2 font-medium text-slate-900">
-                    {d.filename}
+                  <td className="py-2.5 font-medium text-slate-900">
+                    <Link href={`/documents/${d.id}`} className="hover:underline">
+                      {d.display_name || d.original_filename}
+                    </Link>
                   </td>
-                  <td className="py-2 text-slate-600">{d.category}</td>
-                  <td className="py-2 text-slate-600">
-                    {d.verification_status}
+                  <td className="py-2.5 text-xs text-slate-600">
+                    {d.document_type}
                   </td>
-                  <td className="py-2 text-slate-600">
-                    {d.expiry_date ?? "—"}
+                  <td className="py-2.5 text-xs text-slate-600">
+                    {Math.round(d.size_bytes / 1024)} KB
+                  </td>
+                  <td className="py-2.5">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">
+                      {d.processing_status}
+                    </span>
+                  </td>
+                  <td className="py-2.5 text-xs text-slate-500">
+                    {new Date(d.created_at).toLocaleDateString()}
                   </td>
                 </tr>
               ))}

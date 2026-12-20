@@ -1,0 +1,751 @@
+# TRADEBRIDGE — PHASE 8: TRADE PROJECTS, ENQUIRIES, QUOTATIONS & PURCHASE ORDERS
+
+You are continuing development of TradeBridge.
+
+Previous phases have implemented:
+
+1. Foundation, authentication and application shell.
+2. Organisations and multi-tenant workspace.
+3. Product Master.
+4. Trade Intelligence and Tariff Engine.
+5. Rules of Origin and FTA Eligibility Engine.
+6. Product Compliance and Regulatory Requirements.
+7. Document Management and OCR.
+
+Your task is to implement **Phase 8: Trade Projects, Enquiries, Supplier Quotations and Purchase Orders**.
+
+This phase connects the existing TradeBridge modules into a practical trade transaction workflow.
+
+Do not rebuild previous functionality.
+
+---
+
+## 1. Inspect before implementation
+
+Before writing code:
+
+- Read CLAUDE.md and all architecture documentation.
+- Inspect existing database migrations and models.
+- Inspect organisation membership, roles and permissions.
+- Inspect Product Master.
+- Inspect tariff, landed-cost, origin and compliance modules.
+- Inspect Document Management and document relationships.
+- Inspect existing frontend navigation and design conventions.
+- Check whether supplier, buyer, quotation, purchase order or trade project models already exist.
+- Run existing tests and record pre-existing failures.
+
+Produce a short implementation plan.
+
+Do not create duplicate entities or tables.
+
+Preserve existing functionality and architectural decisions.
+
+## 2. Product objective
+
+TradeBridge should allow a business to manage an actual sourcing or export transaction.
+
+A typical workflow:
+
+1. Buyer creates a trade project.
+2. Buyer defines the product and sourcing requirements.
+3. Buyer invites or adds suppliers.
+4. Suppliers submit quotations.
+5. Buyer compares supplier offers.
+6. TradeBridge displays available tariff, landed-cost, origin and compliance information.
+7. Buyer selects a supplier.
+8. Buyer creates a Purchase Order.
+9. Documents can be attached to the project and order.
+10. Both parties can track the transaction's progress.
+
+Build this as one integrated workspace.
+
+Do not build a separate website for buyers and another for suppliers.
+
+## 3. Trade Projects
+
+Create a trade project module.
+
+A project represents a sourcing opportunity, export order or import transaction.
+
+Suggested fields:
+
+- id
+- organisation_id
+- project_reference
+- project_name
+- project_type
+- description
+- source_country
+- destination_country
+- currency
+- status
+- created_by
+- target_delivery_date
+- created_at
+- updated_at
+- archived_at
+
+Supported project types:
+
+- EXPORT
+- IMPORT
+- SOURCING
+- OTHER
+
+Project statuses:
+
+- DRAFT
+- OPEN
+- QUOTATIONS_RECEIVED
+- UNDER_REVIEW
+- AWARDED
+- ORDER_CREATED
+- IN_PROGRESS
+- COMPLETED
+- CANCELLED
+
+Do not force a project through every status. Allow valid transitions appropriate to its workflow.
+
+Project references must be unique within the appropriate organisation scope.
+
+## 4. Project products and requirements
+
+Allow users to add one or more products to a project.
+
+Reuse Product Master records where available.
+
+Support a project-specific product description when a catalogue record does not yet exist.
+
+Each project line should support:
+
+- Product reference, when available.
+- Product description.
+- Quantity.
+- Unit of measurement.
+- Target unit price.
+- Currency.
+- Material or composition requirements.
+- Product specifications.
+- Packaging requirements.
+- Country of origin requirement.
+- Required delivery date.
+- Additional buyer notes.
+
+Do not duplicate the full Product Master record.
+
+Preserve a snapshot of the relevant product and commercial requirements when a quotation or order is created, so later catalogue changes do not silently alter historical transactions.
+
+## 5. Supplier and buyer relationships
+
+Inspect the existing organisation model first.
+
+TradeBridge must support organisations acting as buyers and suppliers.
+
+Do not create separate authentication systems or duplicate organisation accounts.
+
+Implement a minimal business relationship model if needed.
+
+Possible relationship fields:
+
+- buyer_organisation_id
+- supplier_organisation_id
+- relationship_status
+- created_at
+- updated_at
+
+Support:
+
+- Inviting another existing TradeBridge organisation to a project.
+- Recording a supplier relationship.
+- Accepting or declining an invitation.
+- Revoking an invitation where permitted.
+
+Do not allow an organisation to access another organisation's private project merely because it knows its ID.
+
+A supplier should only see the projects and requirements explicitly shared with it.
+
+If public supplier discovery is not already implemented, do not build a public directory in this phase.
+
+## 6. Buyer enquiries and RFQs
+
+Allow a buyer to request quotations from selected suppliers.
+
+An RFQ should contain:
+
+- RFQ reference
+- Trade project
+- Buyer organisation
+- Supplier organisation
+- RFQ issue date
+- Response deadline
+- Currency
+- Delivery destination
+- Incoterms version and selected Incoterm
+- Payment terms
+- Product line requirements
+- Required documents
+- Additional instructions
+- Status
+
+RFQ statuses:
+
+- DRAFT
+- SENT
+- VIEWED
+- RESPONDED
+- EXPIRED
+- CANCELLED
+
+Support RFQs for one or more project products.
+
+An RFQ should have a clear buyer-facing view and a supplier-facing response view.
+
+## 7. Supplier quotations
+
+Allow invited suppliers to submit quotations against an RFQ.
+
+A quotation should contain:
+
+- Quotation reference
+- RFQ reference
+- Supplier organisation
+- Quotation date
+- Valid until
+- Currency
+- Payment terms
+- Incoterms
+- Lead time
+- Production capacity, if provided
+- Minimum order quantity
+- Shipping estimate, if provided
+- Additional notes
+- Status
+
+Quotation line items should contain:
+
+- Product/project line reference
+- Description
+- Quantity
+- Unit price
+- Total line value
+- Currency
+- Estimated production time
+- Supplier notes
+
+Support optional attachments using the existing Document Management system.
+
+A supplier may submit a revised quotation, but historical submitted versions must remain available.
+
+Do not silently overwrite an already submitted quotation.
+
+Quotation statuses:
+
+- DRAFT
+- SUBMITTED
+- UNDER_REVIEW
+- ACCEPTED
+- REJECTED
+- WITHDRAWN
+- EXPIRED
+
+Only authorised users should be able to accept or reject quotations.
+
+## 8. Supplier quote comparison
+
+This is one of the most important TradeBridge features.
+
+Build a clean comparison interface that allows buyers to compare submitted quotations side by side.
+
+Compare:
+
+- Supplier
+- Product
+- Quantity
+- Unit price
+- Total price
+- Currency
+- MOQ
+- Lead time
+- Payment terms
+- Incoterms
+- Quotation validity
+- Shipping estimate
+- Available documents
+- Compliance evidence
+- Origin assessment status
+- Applicable tariff information
+- Estimated landed cost, where sufficient data exists
+
+### Important comparison rules
+
+- Never compare different currencies as if they are equal.
+- If currency conversion is supported, clearly identify the exchange-rate source and date.
+- Never assume missing shipping costs are zero.
+- Do not treat an unverified compliance document as proof of compliance.
+- Do not present an estimated origin assessment as confirmed preferential origin.
+- Distinguish supplier-provided values from TradeBridge-calculated values.
+- Clearly identify missing information.
+
+Provide sorting and filtering where useful.
+
+Do not generate an arbitrary AI ranking.
+
+If you offer a comparison score, it must be transparent, explainable and optional. A simple comparison table is more important than a scoring system.
+
+## 9. Integrate Trade Intelligence
+
+Integrate existing TradeBridge modules into the quotation and project experience.
+
+For each relevant project product or quotation, display:
+
+### Tariff intelligence
+- HS classification currently recorded.
+- Classification review status.
+- Current MFN tariff where verified.
+- FTA tariff schedule where applicable.
+- Agreement legal status.
+- Preferential tariff effective date.
+- Data source and last updated date.
+
+### Landed cost
+Where inputs are sufficient, display:
+
+- Product value.
+- Freight.
+- Insurance.
+- Customs value assumptions.
+- Customs duty.
+- Other supported charges.
+- Estimated landed cost.
+
+Never calculate missing inputs as zero.
+
+### Rules of origin
+Display:
+
+- Origin assessment status.
+- Relevant rule.
+- Supporting evidence.
+- Outstanding information.
+- Human-review requirement.
+
+### Compliance
+Display:
+
+- Applicable requirements.
+- Current assessment status.
+- Missing evidence.
+- Outstanding actions.
+
+These are informational integrations.
+
+Do not automatically approve origin or compliance assessments when a quotation is submitted.
+
+Do not repeat the tariff, origin or compliance business logic inside this phase. Call the existing services.
+
+## 10. Purchase Orders
+
+Allow the buyer to create a Purchase Order from an accepted quotation.
+
+Reuse existing Purchase Order functionality if it already exists.
+
+Inspect existing schema and endpoints before implementation.
+
+If Purchase Orders already exist, extend them rather than creating duplicates.
+
+The PO should preserve a commercial snapshot of:
+
+- Buyer
+- Supplier
+- Selected quotation
+- Products and quantities
+- Unit prices
+- Currency
+- Incoterms
+- Delivery destination
+- Payment terms
+- Promised delivery date
+- Other agreed conditions
+
+Use a unique PO reference following existing project conventions.
+
+Support:
+
+- Draft PO
+- Issue PO
+- View PO
+- Download or print PO
+- Attach supporting documents
+- Cancel PO where permitted
+
+Do not allow an unauthorised supplier to edit the buyer's issued Purchase Order.
+
+If suppliers need to acknowledge an order, implement a separate acknowledgement action and status.
+
+## 11. Purchase Order statuses
+
+Use a clear, limited status model:
+
+- DRAFT
+- ISSUED
+- ACKNOWLEDGED
+- IN_PRODUCTION
+- READY_FOR_DISPATCH
+- DISPATCHED
+- COMPLETED
+- CANCELLED
+
+Implement valid state transitions.
+
+Record who performed important actions and when.
+
+Do not add payment processing or accounting functionality.
+
+## 12. Document integration
+
+Reuse Phase 7.
+
+Documents should be attachable to:
+
+- Trade projects
+- RFQs
+- Quotations
+- Purchase Orders
+
+Use the existing document library and private storage.
+
+Do not create another upload system or duplicate document metadata.
+
+Ensure each linked document is accessible only to users who have permission to access the associated business record.
+
+## 13. Audit history
+
+Create or extend an activity history for important events:
+
+- Project created
+- Supplier invited
+- Supplier accepted invitation
+- RFQ issued
+- Quotation submitted
+- Quotation revised
+- Quotation accepted or rejected
+- Purchase Order created
+- Purchase Order issued
+- Purchase Order acknowledged
+- Status changed
+
+Reuse existing audit infrastructure.
+
+Record actor, organisation, event type, record reference and timestamp.
+
+Do not expose private internal notes or another organisation's data through shared activity feeds.
+
+## 14. Rust API
+
+Implement endpoints following existing conventions.
+
+Potential endpoint groups:
+
+### Projects
+- GET /v1/trade-projects
+- POST /v1/trade-projects
+- GET /v1/trade-projects/{id}
+- PATCH /v1/trade-projects/{id}
+- POST /v1/trade-projects/{id}/archive
+
+### Project products
+- POST /v1/trade-projects/{id}/products
+- PATCH /v1/trade-projects/{id}/products/{line_id}
+- DELETE /v1/trade-projects/{id}/products/{line_id}
+
+### Supplier invitations
+- POST /v1/trade-projects/{id}/suppliers/invitations
+- GET /v1/trade-projects/{id}/suppliers
+- POST /v1/supplier-invitations/{id}/accept
+- POST /v1/supplier-invitations/{id}/decline
+
+### RFQs
+- POST /v1/trade-projects/{id}/rfqs
+- GET /v1/rfqs
+- GET /v1/rfqs/{id}
+- POST /v1/rfqs/{id}/send
+
+### Quotations
+- POST /v1/rfqs/{id}/quotations
+- GET /v1/quotations/{id}
+- PATCH /v1/quotations/{id}
+- POST /v1/quotations/{id}/submit
+- POST /v1/quotations/{id}/revise
+- POST /v1/quotations/{id}/accept
+- POST /v1/quotations/{id}/reject
+
+### Comparison
+- GET /v1/trade-projects/{id}/quotation-comparison
+
+### Purchase Orders
+- Reuse existing Purchase Order routes.
+- Add missing endpoints only.
+
+These are suggested route names. Follow the actual existing API design.
+
+Requirements:
+
+- Validate authenticated users.
+- Validate organisation membership and roles.
+- Validate project-level sharing.
+- Enforce tenant isolation.
+- Validate all status transitions.
+- Use database transactions for multi-record operations.
+- Prevent duplicate submissions and accidental repeated actions.
+- Use decimal-safe monetary calculations.
+- Return structured errors.
+- Add pagination and filtering.
+
+Do not trust organisation IDs supplied by the frontend without verifying access.
+
+## 15. Frontend workspace
+
+Extend the existing application navigation.
+
+Add:
+
+- Trade Projects
+- RFQs
+- Quotations
+- Purchase Orders
+
+Do not add unnecessary top-level navigation items if they can fit naturally within the existing workspace.
+
+### Trade Projects list
+
+Display:
+
+- Project name
+- Project reference
+- Import/export direction
+- Destination
+- Number of products
+- Number of invited suppliers
+- Quotations received
+- Project status
+- Updated date
+
+Include search and status filters.
+
+### Project detail
+
+Use a clear project workspace with sections:
+
+- Overview
+- Products and requirements
+- Suppliers
+- RFQs
+- Quotations
+- Quote comparison
+- Purchase Orders
+- Documents
+- Activity
+
+Keep the layout readable and avoid clutter.
+
+### RFQ creation
+
+Build a straightforward form for:
+
+- Selecting suppliers
+- Selecting products
+- Defining quantities
+- Adding commercial requirements
+- Setting response deadline
+- Attaching required documents
+
+### Supplier quotation experience
+
+Suppliers should see:
+
+- RFQ details
+- Buyer requirements
+- Product specifications
+- Response deadline
+- Quotation form
+- Document attachment
+- Submission confirmation
+
+### Quote comparison
+
+Build a responsive comparison table.
+
+Use clear labels and distinguish:
+
+- Supplier-provided information
+- Verified source data
+- TradeBridge estimates
+- Missing information
+
+Allow buyers to open the quotation detail and select an offer.
+
+### Purchase Order
+
+Build a readable PO detail page with:
+
+- PO reference
+- Buyer and supplier
+- Product lines
+- Commercial terms
+- Linked quotation
+- Documents
+- Activity history
+- Current status
+
+Provide print-friendly output.
+
+## 16. Security and multi-tenant isolation
+
+This phase involves two separate organisations collaborating on business records.
+
+Security is critical.
+
+Implement explicit access rules:
+
+- Buyer sees its own project and quotations.
+- Invited supplier sees only the RFQ and information shared with it.
+- Supplier sees only its own quotation submissions.
+- Buyer can compare quotations submitted to its RFQ.
+- Supplier cannot access competing supplier quotations.
+- Supplier cannot modify buyer-owned project requirements.
+- Only authorised buyer users can accept/reject quotations and issue POs.
+- Only permitted supplier users can submit or revise their own quotations.
+- Documents inherit access restrictions from the linked record.
+
+Do not rely solely on frontend hiding.
+
+Enforce access in Rust API and database policies.
+
+Test attempts to access records by guessing or changing UUIDs.
+
+## 17. Testing
+
+Add tests for:
+
+### Projects
+- Project creation.
+- Project update.
+- Project archive.
+- Product lines.
+- Organisation isolation.
+
+### Invitations
+- Invitation creation.
+- Acceptance.
+- Decline.
+- Expired or revoked invitation.
+- Unauthorised access.
+
+### RFQs
+- Buyer can create and issue RFQ.
+- Invited supplier can view RFQ.
+- Uninvited supplier cannot view RFQ.
+- Supplier cannot modify buyer requirements.
+
+### Quotations
+- Supplier can submit quotation.
+- Supplier cannot access another supplier's quotation.
+- Buyer can compare quotations.
+- Submitted quotation revision preserves history.
+- Invalid status transitions are rejected.
+
+### Comparison
+- Different currencies are not directly compared.
+- Missing freight is not assumed to be zero.
+- Missing tariff data is represented honestly.
+- Unverified compliance/origin status is not presented as approved.
+
+### Purchase Orders
+- PO can be created from an accepted quotation.
+- PO preserves commercial snapshot.
+- Unauthorised users cannot issue or modify a PO.
+- Supplier acknowledgement works if implemented.
+- Status transitions are validated.
+
+### Security
+- Cross-organisation project access is denied.
+- Cross-organisation quotation access is denied.
+- Cross-organisation document access is denied.
+- Supplier cannot see competing quotations.
+
+## 18. Documentation
+
+Update:
+
+- README
+- CLAUDE.md where needed
+- Architecture documentation
+- Database documentation
+- API documentation
+- Local development instructions
+
+Explain the buyer-to-supplier workflow.
+
+Document the permissions and data-sharing model.
+
+## 19. Strict anti-bloat rules
+
+Do not introduce:
+
+- Redis
+- Kafka
+- NATS
+- Qdrant
+- Vector databases
+- LangChain
+- LlamaIndex
+- Kubernetes
+- Microservices
+- Separate buyer and supplier applications
+- Duplicate organisation or user tables
+- Duplicate Product Master
+- Duplicate document storage
+- Payment processing
+- Accounting or ERP features
+
+Do not add AI scoring merely to make the product look intelligent.
+
+The core value is a reliable, transparent workflow.
+
+Do not refactor unrelated modules.
+
+## 20. Completion requirements
+
+Before declaring Phase 8 complete:
+
+1. Run all existing tests.
+2. Run all new tests.
+3. Run frontend lint and type checks.
+4. Run Rust formatting and checks.
+5. Validate all migrations.
+6. Test the buyer workflow.
+7. Test the supplier workflow using a separate organisation.
+8. Test quotation comparison.
+9. Test Purchase Order creation.
+10. Verify cross-organisation permissions.
+11. Verify document access permissions.
+12. Verify previous modules still work.
+
+Do not mark incomplete functionality as complete.
+
+Provide a final implementation report containing:
+
+- Implemented features.
+- Database migrations.
+- API endpoints.
+- Frontend pages.
+- Security model.
+- Tests and results.
+- Known limitations.
+- Exact local testing instructions.
+
+## STOP AFTER PHASE 8
+
+Do not start Shipment Tracking, Logistics Integrations, Payments or additional modules.
+
+Wait for approval before proceeding to Phase 9.

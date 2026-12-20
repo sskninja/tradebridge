@@ -1,0 +1,547 @@
+# TRADEBRIDGE — PHASE 7: DOCUMENT MANAGEMENT & OCR
+
+You are continuing development of TradeBridge, an India–EU cross-border trade SaaS platform.
+
+The previous phases have implemented:
+
+1. Foundation, authentication and application shell.
+2. Organisations and multi-tenant workspace.
+3. Product Master.
+4. Trade Intelligence and Tariff Engine.
+5. Rules of Origin and FTA Eligibility Engine.
+6. Product Compliance and Regulatory Requirements.
+
+Your task is to implement **Phase 7: Document Management & OCR**.
+
+Do not rebuild previous functionality. Extend the existing architecture.
+
+---
+
+## 1. First inspect the existing project
+
+Before changing anything:
+
+- Read `CLAUDE.md`, README, architecture documentation and implementation notes.
+- Inspect the existing database schema and all migrations.
+- Inspect authentication, organisation membership and tenant isolation.
+- Inspect the existing document references and relationships, especially:
+  - `product_documents`
+  - `origin_assessment_evidence`
+  - Compliance evidence/document relationships
+- Inspect existing Supabase Storage configuration.
+- Run the existing tests and identify any pre-existing failures.
+- Check whether any document upload, storage, preview or extraction functionality already exists.
+
+Write a short implementation plan before coding.
+
+**Important:** Reuse existing document relationships. Do not create duplicate tables or competing document systems.
+
+## 2. Product objective
+
+Create one central document workspace inside TradeBridge.
+
+Users should be able to:
+
+- Upload trade documents.
+- Organise documents by type.
+- Search and filter documents.
+- View document details.
+- Preview and download documents securely.
+- Upload new versions without losing previous versions.
+- Link documents to products and existing assessments.
+- Extract useful information from supported documents using OCR.
+- Review and correct extracted information manually.
+
+This must be a practical document management system, not an AI chatbot.
+
+## 3. Supported document categories
+
+Start with these document types:
+
+- Commercial Invoice
+- Proforma Invoice
+- Packing List
+- Purchase Order
+- Bill of Lading
+- Air Waybill
+- Certificate of Origin
+- Supplier Declaration
+- Product Specification
+- Test Report
+- Customs Declaration
+- Other
+
+Allow document type to be changed after upload.
+
+Do not imply every document type is mandatory for every shipment or transaction.
+
+## 4. Database and document architecture
+
+Inspect the existing schema before deciding what to add.
+
+Implement only the missing pieces.
+
+A possible structure:
+
+### documents
+
+Store document metadata:
+
+- id
+- organisation_id
+- uploaded_by
+- original_filename
+- display_name
+- document_type
+- mime_type
+- file_size_bytes
+- checksum
+- storage_bucket
+- storage_path
+- current_version_id
+- processing_status
+- created_at
+- updated_at
+- archived_at
+
+### document_versions
+
+Maintain immutable document versions:
+
+- id
+- document_id
+- version_number
+- storage_path
+- checksum
+- file_size_bytes
+- mime_type
+- uploaded_by
+- created_at
+
+A new upload for an existing document must create a new version.
+
+Never overwrite an earlier version silently.
+
+### OCR and extraction records
+
+Add the minimum necessary tables to support:
+
+- Extraction job status
+- Provider and processing metadata
+- Extracted fields
+- Confidence values where supported
+- Review status
+- User corrections
+- Processing errors
+
+Avoid storing the same information in multiple tables.
+
+If an existing document relationship already handles a particular association, reuse it.
+
+### Important database rules
+
+- Every document must belong to an organisation.
+- Every query must enforce organisation access.
+- Use foreign keys and appropriate indexes.
+- Use SQL migrations in the existing authoritative migrations directory.
+- Preserve existing database conventions.
+- Never store file binaries in PostgreSQL.
+
+## 5. Secure file storage
+
+Use Supabase Storage with private buckets.
+
+Requirements:
+
+- No public document buckets.
+- No public permanent file URLs.
+- Store files outside PostgreSQL.
+- Use organisation-scoped storage paths.
+- Validate organisation membership before upload, preview or download.
+- Use short-lived signed URLs where appropriate.
+- Verify access to the underlying document before generating a signed URL.
+- Prevent users from accessing documents belonging to another organisation.
+- Never expose Supabase service-role credentials to the frontend.
+
+Validate:
+
+- File extension
+- Actual MIME/content type where feasible
+- File size
+- File checksum
+- Filename safety
+
+Reject executable files and unsupported formats.
+
+Implement sensible upload size limits and make them configurable.
+
+If malware scanning is not configured, clearly state that files have not been malware-scanned. Do not claim otherwise.
+
+## 6. Document versioning
+
+Implement proper version management.
+
+Example:
+
+A user uploads `invoice.pdf`.
+
+The system creates version 1.
+
+Later, the user uploads a corrected invoice.
+
+The system creates version 2.
+
+The user can:
+
+- View the current version.
+- View earlier versions.
+- Download an earlier version.
+- See who uploaded each version.
+- See when the version was uploaded.
+
+Old versions must remain immutable.
+
+Do not silently replace existing documents.
+
+## 7. OCR and extraction architecture
+
+Build OCR through a replaceable provider interface.
+
+Do not introduce a large AI framework or unnecessary infrastructure.
+
+Supported initial inputs should include:
+
+- PDF
+- PNG
+- JPG/JPEG
+
+CSV and Excel files may be stored and downloaded, but do not treat them as image OCR inputs.
+
+DOCX support can be deferred.
+
+### OCR requirements
+
+- Create a clean extraction-provider interface.
+- Keep provider-specific implementation separate from business logic.
+- Only implement a real provider if its availability, configuration and cost can be established.
+- If no provider is configured, document upload and storage must still work.
+- Display OCR as unavailable or not configured rather than returning fake results.
+- Do not create mock extracted values in production.
+- Handle extraction failures and retry states safely.
+
+Avoid introducing Redis, Kafka, NATS or another queue just for OCR.
+
+Use the simplest reliable processing approach compatible with the existing application. If asynchronous processing is necessary, implement a minimal database-backed job workflow and a controlled worker. Do not build a distributed job platform.
+
+### Extractable fields
+
+Where supported by the document type, attempt to extract:
+
+**Commercial invoice**
+- Invoice number
+- Invoice date
+- Seller name
+- Buyer name
+- Currency
+- Total amount
+- Line item descriptions
+- Quantities
+- Unit prices
+- Country of origin, if explicitly stated
+
+**Packing list**
+- Package count
+- Gross weight
+- Net weight
+- Dimensions, if present
+- Product descriptions
+- Quantities
+
+**Certificate of Origin**
+- Exporter
+- Importer
+- Product description
+- Origin country
+- Reference number
+- Issue date
+
+**Purchase order**
+- PO number
+- Buyer
+- Supplier
+- Product descriptions
+- Quantities
+- Unit prices
+- Delivery date
+
+Do not force fields that are absent from a document.
+
+### Critical extraction safeguards
+
+OCR output is untrusted, preliminary information.
+
+- Never automatically modify Product Master records.
+- Never automatically confirm a product's country of origin.
+- Never automatically approve an origin assessment.
+- Never automatically mark a product compliant.
+- Never treat OCR output as a legally valid Certificate of Origin.
+- Never treat extracted invoice values as verified financial records.
+
+All extracted information must be reviewed and accepted by an authorised user before being used in business workflows.
+
+## 8. Document relationships
+
+Integrate the document library with existing modules.
+
+Support linking documents to:
+
+- Products
+- Origin assessments
+- Compliance assessments
+
+Reuse existing relationships wherever possible.
+
+Do not build relationships to trade projects, shipments, suppliers or purchase orders unless those modules already exist.
+
+Avoid an unnecessarily complicated generic entity-linking framework.
+
+Users should be able to open a linked document from its associated product or assessment.
+
+## 9. Rust backend
+
+Implement the necessary Axum API endpoints using the existing project conventions.
+
+Suggested endpoints:
+
+- `GET /v1/documents`
+- `POST /v1/documents`
+- `GET /v1/documents/{id}`
+- `PATCH /v1/documents/{id}`
+- `DELETE /v1/documents/{id}` or the existing archive convention
+- `GET /v1/documents/{id}/versions`
+- `POST /v1/documents/{id}/versions`
+- `GET /v1/documents/{id}/download`
+- `POST /v1/documents/{id}/extract`
+- `GET /v1/documents/{id}/extraction`
+- `POST /v1/documents/{id}/extraction/review`
+
+Adjust endpoint names to match existing conventions.
+
+Requirements:
+
+- Validate authenticated user.
+- Validate organisation membership and permissions.
+- Enforce tenant isolation.
+- Validate uploaded files.
+- Handle storage failures.
+- Return structured errors.
+- Avoid leaking internal storage paths or secrets.
+- Add pagination and filtering to document listing.
+
+Do not bypass the established authentication and authorisation model.
+
+## 10. Frontend
+
+Build the document workspace inside the existing TradeBridge application.
+
+Keep the UI consistent with previous phases.
+
+### Document Library
+
+Create a clean page with:
+
+- Page title: Documents
+- Upload document action
+- Search
+- Document type filter
+- Processing status filter
+- Recently uploaded documents
+- Document list/table
+- Filename
+- Document type
+- Upload date
+- File size
+- Version
+- Processing status
+
+### Upload experience
+
+Provide a simple upload interface:
+
+- Drag and drop
+- Browse files
+- Select document type
+- Optional display name
+- Upload progress
+- Success/error feedback
+
+Allow multiple files only if it can be implemented reliably without complicating the workflow.
+
+### Document detail
+
+Show:
+
+- Document preview where supported
+- Document metadata
+- Version history
+- Linked products and assessments
+- Download action
+- Extraction status
+- Extracted information, when available
+
+### OCR review
+
+Display extracted fields in an editable review interface.
+
+Users must be able to:
+
+- Inspect extracted values.
+- Correct values.
+- Accept or reject suggested fields.
+- Save reviewed information.
+
+Clearly distinguish extracted, user-corrected and verified information.
+
+Do not use misleading confidence indicators if the provider does not supply confidence values.
+
+### User experience
+
+The document workspace must be simple and readable.
+
+Avoid:
+
+- Too many dashboard cards.
+- Unnecessary AI-generated summaries.
+- Complicated navigation.
+- Fake analytics.
+- Decorative features that do not help users complete a task.
+
+## 11. Security and permissions
+
+Follow the existing organisation role model.
+
+At minimum:
+
+- Viewer: read documents where permitted.
+- Member: upload and manage documents within permitted workflows.
+- Admin: manage organisation documents.
+- Owner: full organisation-level control.
+
+Use the existing permission conventions rather than creating a second permission system.
+
+Test cross-organisation access explicitly.
+
+A user must never be able to access another organisation's file by changing a document ID or storage path.
+
+## 12. Testing
+
+Add tests covering:
+
+### Database and tenant isolation
+- Organisation A cannot list Organisation B documents.
+- Organisation A cannot retrieve Organisation B document metadata.
+- Organisation A cannot download Organisation B files.
+- Unauthorised users cannot upload documents.
+
+### Storage
+- Private bucket configuration.
+- Invalid file rejection.
+- File size validation.
+- MIME validation.
+- Checksum generation.
+- Signed URL expiry and access checks.
+
+### Versioning
+- Initial upload creates version 1.
+- Subsequent upload creates version 2.
+- Previous versions remain accessible.
+- Current version points to the latest successful upload.
+
+### OCR
+- Unconfigured provider reports unavailable.
+- Failed extraction is represented correctly.
+- Extracted fields remain unverified until user review.
+- Extraction does not modify Product Master or compliance/origin results automatically.
+
+### Frontend
+- Upload validation.
+- Document listing and filtering.
+- Version history.
+- Extraction review.
+- Error and loading states.
+
+## 13. Documentation
+
+Update:
+
+- README
+- CLAUDE.md, if architectural conventions change
+- Architecture documentation
+- Environment variable example
+- Local Supabase Storage setup instructions
+- OCR provider configuration instructions
+- Supported file formats and upload limits
+- Security notes
+
+Never commit API keys or credentials.
+
+## 14. Strict anti-bloat rules
+
+Do not introduce:
+
+- Redis
+- Kafka
+- NATS
+- Qdrant
+- Vector databases
+- LangChain
+- LlamaIndex
+- Kubernetes
+- Microservices
+- A second authentication system
+- A second database
+- Duplicate document tables
+- A complex generic workflow engine
+
+Do not refactor unrelated modules.
+
+Do not break existing Product Master, Tariff, Origin or Compliance functionality.
+
+Prefer small, maintainable implementations.
+
+## 15. Completion requirements
+
+Before declaring Phase 7 complete:
+
+1. Run all existing tests.
+2. Run all new tests.
+3. Run frontend lint and type checks.
+4. Run Rust formatting and checks.
+5. Validate migrations.
+6. Verify private storage permissions.
+7. Verify organisation isolation.
+8. Test a real file upload and download in the configured development environment.
+9. Verify version history.
+10. Verify OCR behaviour with and without a configured provider.
+
+If a capability depends on an unavailable external provider, document that limitation honestly.
+
+Do not mark incomplete functionality as complete.
+
+## STOP AFTER PHASE 7
+
+Do not start Trade Projects, Quotations, Purchase Orders or Shipment Tracking.
+
+At the end, provide:
+
+- What was implemented.
+- Database migrations added.
+- API endpoints added.
+- Frontend pages/components added.
+- Storage configuration.
+- OCR provider and its actual status.
+- Tests executed and results.
+- Any remaining limitations.
+- Exact steps to run and test the document workflow locally.
+
+Wait for approval before proceeding to Phase 8.
