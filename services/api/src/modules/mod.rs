@@ -1,6 +1,7 @@
 pub mod analytics;
 pub mod compliance;
 pub mod countries;
+pub mod data_governance;
 pub mod documents;
 pub mod invitations_delivery;
 pub mod organisations;

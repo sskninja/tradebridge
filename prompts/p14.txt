@@ -1,0 +1,762 @@
+# TRADEBRIDGE — PHASE 14: SECURITY, PERFORMANCE & PRODUCTION READINESS
+
+You are working on TradeBridge, an India–EU cross-border trade SaaS platform.
+
+Your task is to conduct a complete production-readiness audit and implement the security, reliability, performance and deployment improvements required before onboarding real businesses.
+
+This phase must prioritise protecting customer data, preventing cross-organisation access, ensuring transaction integrity and making the application reliable under normal production workloads.
+
+**Do not rebuild the application. Audit, repair and strengthen the existing implementation.**
+
+# 1. FIRST: COMPLETE PRODUCTION READINESS AUDIT
+
+Before modifying code, inspect the entire repository.
+
+Review:
+
+- Next.js frontend.
+- Rust Axum backend.
+- Supabase configuration.
+- PostgreSQL schema and migrations.
+- Supabase Auth configuration.
+- Supabase Storage policies.
+- RLS policies.
+- JWT verification.
+- Organisation and membership permissions.
+- All API endpoints.
+- File upload and download functionality.
+- Background jobs and scheduled tasks, if present.
+- Existing tests.
+- Environment configuration.
+- Deployment configuration.
+- Logging and error handling.
+- Third-party dependencies.
+
+Read all relevant implementation reports from previous phases.
+
+Create:
+
+`docs/implementation/phase-14-production-audit.md`
+
+For every issue, record:
+
+- Issue description.
+- Severity: Critical, High, Medium or Low.
+- Affected module.
+- Reproduction steps.
+- Potential impact.
+- Recommended fix.
+- Whether the issue was resolved.
+
+Prioritise critical security vulnerabilities before performance improvements.
+
+Do not assume that existing security documentation proves the implementation is secure.
+
+# 2. MULTI-TENANT SECURITY — HIGHEST PRIORITY
+
+TradeBridge is a multi-tenant business application.
+
+An organisation's products, documents, RFQs, quotations, purchase orders, shipments and internal information must not be accessible to unrelated organisations.
+
+Audit and strengthen every tenant-sensitive operation.
+
+### Organisation isolation
+
+Verify that:
+
+- Every tenant-owned record has an appropriate organisation relationship.
+- Every request checks the authenticated user's organisation membership.
+- Organisation switching does not retain access to the previous organisation.
+- Users cannot manipulate organisation IDs to access other tenants.
+- Related records cannot be accessed through indirect relationships.
+- Search, filtering, exports and reports respect tenant boundaries.
+- Background tasks preserve the correct tenant context.
+
+Do not rely on frontend filtering for tenant security.
+
+### Role-based permissions
+
+Verify the existing roles:
+
+- Owner.
+- Admin.
+- Member.
+- Viewer.
+
+Ensure that permissions are enforced on the backend.
+
+Examples:
+
+- Viewers cannot modify business records.
+- Members cannot perform administrator-only operations.
+- Only authorised administrators can manage organisation membership.
+- Only authorised users can issue or cancel Purchase Orders.
+- Supplier users cannot modify quotations submitted by another supplier.
+- Buyers cannot modify supplier-controlled quotation details.
+
+Use the existing permission architecture rather than creating competing role systems.
+
+### Database security
+
+Review every RLS policy.
+
+Check:
+
+- SELECT policies.
+- INSERT policies.
+- UPDATE policies.
+- DELETE policies.
+- Relationship-based policies.
+- Storage policies.
+- Invitation access.
+- Membership changes.
+
+Important: privileged PostgreSQL connections may bypass RLS.
+
+If the Rust backend uses a privileged database connection, ensure that every user-scoped query enforces verified organisation and user context.
+
+Do not assume RLS automatically protects queries made through a privileged connection.
+
+Use a safe, documented transaction-scoped identity approach if relying on database policies.
+
+Test both application-level and database-level protections.
+
+# 3. AUTHENTICATION AND SESSION SECURITY
+
+Audit Supabase Auth and the Rust authentication middleware.
+
+Verify:
+
+- JWT signature verification.
+- JWT issuer validation.
+- Audience validation where applicable.
+- Expiration checks.
+- Signing-key rotation support.
+- JWKS refresh behaviour.
+- Invalid token rejection.
+- Expired token rejection.
+- Missing token rejection.
+- User deactivation handling.
+- Session refresh behaviour.
+- Logout behaviour.
+- Password reset flow.
+- Email verification requirements.
+
+Never trust user IDs or organisation IDs supplied in request bodies as proof of identity.
+
+The authenticated identity must come from a verified token.
+
+Review Next.js server-side authentication and session handling.
+
+Prevent authenticated pages and sensitive data from being exposed through incorrect caching.
+
+Do not introduce a second authentication provider.
+
+# 4. API SECURITY
+
+Audit every Rust API endpoint.
+
+Implement or strengthen:
+
+### Input validation
+
+- Validate all request bodies.
+- Validate query parameters.
+- Validate UUIDs and identifiers.
+- Enforce reasonable string lengths.
+- Enforce numeric ranges.
+- Reject malformed dates.
+- Validate enum values.
+- Reject unexpected or unsupported input.
+
+### Request protection
+
+- Appropriate CORS restrictions.
+- Request body size limits.
+- Sensible request timeouts.
+- Rate limiting for sensitive endpoints.
+- Protection against brute-force invitation or authentication-related abuse.
+- Safe handling of repeated requests.
+- Pagination limits.
+
+Do not apply overly restrictive global rate limits that break normal business workflows.
+
+### Error handling
+
+Ensure:
+
+- Internal database errors are not exposed to users.
+- Stack traces are not returned in production.
+- Secrets never appear in error messages.
+- Errors use consistent API response structures.
+- Validation errors are understandable.
+- Unexpected failures are logged with safe contextual information.
+
+Do not expose SQL queries, credentials or sensitive internal configuration in API responses.
+
+# 5. FILE AND DOCUMENT SECURITY
+
+TradeBridge stores commercially sensitive documents.
+
+Review the entire document upload and retrieval architecture.
+
+Check:
+
+- Private Supabase Storage buckets.
+- Organisation-scoped file paths.
+- Upload authorisation.
+- Download authorisation.
+- Signed URL expiry.
+- Signed URL generation permissions.
+- File ownership.
+- Document version access.
+- Document deletion.
+- Cross-tenant access.
+- Metadata exposure.
+
+### File validation
+
+Validate:
+
+- Maximum upload size.
+- Allowed file extensions.
+- Actual file signatures where practical.
+- MIME types.
+- Filename length.
+- Unsafe filenames.
+- Duplicate uploads.
+- Unsupported file formats.
+
+Do not trust the MIME type supplied by the browser.
+
+Ensure uploaded files cannot be used to execute server-side code.
+
+Where appropriate, implement a safe malware-scanning integration interface, but do not claim files are malware-free without an actual scanning mechanism.
+
+### Document access
+
+Users must only access documents they are authorised to view.
+
+Signed URLs must be short-lived and generated only after backend permission checks.
+
+Do not expose permanent public links to private commercial documents.
+
+Ensure that document extraction and OCR results follow the same tenant permissions as the original file.
+
+# 6. DATABASE RELIABILITY AND DATA INTEGRITY
+
+Review PostgreSQL schema and database operations.
+
+Check:
+
+- Foreign-key constraints.
+- Unique constraints.
+- NOT NULL constraints.
+- Appropriate indexes.
+- Cascading deletes.
+- Soft deletion.
+- Transaction boundaries.
+- Concurrent updates.
+- Decimal precision.
+- Timestamp handling.
+- Historical records.
+- Audit records.
+
+### Business-critical operations
+
+Pay particular attention to:
+
+- Accepting a quotation.
+- Generating a Purchase Order.
+- Issuing a Purchase Order.
+- Updating shipment milestones.
+- Recording supplier declarations.
+- Publishing official trade-data updates.
+- Processing invitations.
+- Updating organisation ownership.
+
+These operations must preserve transactional consistency.
+
+Prevent:
+
+- Duplicate Purchase Orders from repeated requests.
+- Duplicate milestone events.
+- Concurrent acceptance of conflicting quotations.
+- Invalid status transitions.
+- Accidental modification of historical commercial snapshots.
+
+Use database constraints and transactions where appropriate.
+
+Add idempotency protections to important operations where retries could otherwise cause duplicate effects.
+
+Do not introduce unnecessary distributed transaction infrastructure.
+
+# 7. DATABASE MIGRATION AND BACKUP STRATEGY
+
+Review the existing migration process.
+
+Requirements:
+
+- One authoritative migration history.
+- No competing migration systems.
+- Migrations should be repeatable through the documented workflow.
+- Avoid destructive schema changes without explicit justification.
+- Document rollback or recovery strategies.
+- Test migrations against a realistic development database.
+- Verify that existing customer records are preserved.
+
+### Backup and recovery
+
+Document:
+
+- Database backup configuration.
+- Storage backup considerations.
+- Retention requirements.
+- Recovery procedures.
+- Restore testing.
+- Recovery Point Objective (RPO).
+- Recovery Time Objective (RTO).
+
+Do not claim backups are configured simply because the hosting provider may offer them.
+
+Verify the actual Supabase project configuration and available plan capabilities.
+
+If a backup or restore process cannot be tested, clearly document the limitation.
+
+Create:
+
+`docs/operations/backup-and-recovery.md`
+
+# 8. FRONTEND SECURITY
+
+Review the Next.js application.
+
+Check:
+
+- Server-side access controls.
+- Client-side session handling.
+- Sensitive environment variables.
+- Authentication redirects.
+- Protected pages.
+- API request handling.
+- Unsafe HTML rendering.
+- URL handling.
+- File previews.
+- Form validation.
+- Sensitive information in browser logs.
+- Caching of private organisation data.
+
+Ensure:
+
+- No Supabase service-role key is exposed to the browser.
+- No private API secrets use NEXT_PUBLIC_ variables.
+- Sensitive data is not placed in local storage unnecessarily.
+- Organisation changes invalidate or refresh relevant cached data.
+- Users cannot bypass backend permissions by modifying frontend state.
+
+Implement suitable security headers where supported by the deployment architecture.
+
+Review Content Security Policy carefully so it does not unnecessarily break Supabase authentication or application functionality.
+
+# 9. PERFORMANCE OPTIMISATION
+
+Optimise actual bottlenecks instead of blindly adding infrastructure.
+
+### Frontend
+
+Review:
+
+- Initial page load.
+- Bundle size.
+- Unnecessary client components.
+- Duplicate API requests.
+- Excessive rendering.
+- Large tables.
+- Search and filtering.
+- Image and document previews.
+- Dashboard loading.
+
+Use server components where appropriate.
+
+Use pagination for large datasets.
+
+Avoid loading entire organisation datasets into the browser.
+
+### Rust backend
+
+Review:
+
+- Slow endpoints.
+- Database query patterns.
+- N+1 queries.
+- Connection pool settings.
+- Unnecessary allocations.
+- Large response payloads.
+- Blocking operations.
+- Timeout handling.
+
+Use Tokio correctly.
+
+Do not run blocking work on asynchronous runtime threads.
+
+### PostgreSQL
+
+Use EXPLAIN ANALYZE on representative slow queries.
+
+Add indexes only where justified.
+
+Review:
+
+- Organisation-scoped lookups.
+- Product catalogue queries.
+- RFQ and quotation queries.
+- Purchase Order queries.
+- Shipment queries.
+- Dashboard aggregates.
+- Document metadata searches.
+
+Do not add Redis or another database just for speculative performance improvements.
+
+# 10. OBSERVABILITY AND ERROR MONITORING
+
+Implement a lightweight observability strategy.
+
+Use the existing Rust tracing infrastructure.
+
+Support:
+
+- Structured logs.
+- Request IDs.
+- Error classification.
+- API latency measurements.
+- Database error monitoring.
+- Authentication failure monitoring.
+- Important business operation failures.
+
+Never log:
+
+- Passwords.
+- Access tokens.
+- Refresh tokens.
+- Private keys.
+- Full sensitive commercial documents.
+- Unnecessary personal information.
+
+Add health endpoints that distinguish:
+
+- Liveness.
+- Readiness.
+- Database connectivity.
+- Critical dependency availability.
+
+Do not expose detailed internal system diagnostics through public endpoints.
+
+Document how to connect an external monitoring provider later without making it a mandatory dependency now.
+
+# 11. DEPLOYMENT AND ENVIRONMENT MANAGEMENT
+
+Review the current deployment architecture.
+
+Do not assume that the application is already deployed.
+
+Document a clean deployment approach for:
+
+- Next.js frontend.
+- Rust API.
+- Supabase PostgreSQL.
+- Supabase Auth.
+- Supabase Storage.
+
+Keep the deployment architecture simple.
+
+Potential hosting options may be evaluated, but do not introduce a new provider without considering:
+
+- Free-tier limits.
+- Production reliability.
+- Deployment complexity.
+- Regional availability.
+- Rust support.
+- Database connectivity.
+- Monthly costs.
+
+### Environment separation
+
+Support separate:
+
+- Local development.
+- Staging.
+- Production.
+
+Each environment must have separate credentials and configuration.
+
+Create or update `.env.example`.
+
+Never include real secrets.
+
+Verify:
+
+- Production environment variables.
+- CORS origins.
+- API URLs.
+- Database connection configuration.
+- Supabase URLs.
+- Authentication signing configuration.
+- Storage configuration.
+
+Do not use development credentials in production.
+
+### CI/CD
+
+Use the repository's existing CI provider if available.
+
+Add or improve automated checks for:
+
+- Frontend linting.
+- Frontend type checking.
+- Frontend build.
+- Rust formatting.
+- Rust linting.
+- Rust tests.
+- Database migration validation.
+- Security and dependency checks.
+
+Do not automatically deploy untested changes to production.
+
+# 12. DEPENDENCY AND SUPPLY-CHAIN SECURITY
+
+Audit dependencies in both applications.
+
+Review:
+
+- `Cargo.toml`.
+- `Cargo.lock`.
+- `package.json`.
+- Lockfiles.
+- Supabase-related dependencies.
+- Third-party scripts.
+- External integrations.
+
+Check for:
+
+- Known vulnerabilities.
+- Abandoned dependencies.
+- Unnecessary packages.
+- Outdated critical dependencies.
+- Untrusted installation scripts.
+
+Remove unused dependencies where safe.
+
+Do not upgrade every dependency blindly.
+
+For major upgrades, evaluate compatibility and test the affected application.
+
+Do not introduce new libraries just to replace working implementations.
+
+# 13. PRIVACY AND CUSTOMER DATA PROTECTION
+
+TradeBridge will process commercially sensitive information.
+
+Review:
+
+- User data collection.
+- Organisation data.
+- Commercial quotations.
+- Supplier information.
+- Customer documents.
+- Contact details.
+- Audit logs.
+- Data retention.
+- Account deletion.
+- Organisation deletion.
+- Data export.
+
+Implement or document a safe process for:
+
+- Account deletion requests.
+- Organisation data export.
+- Organisation closure.
+- Retention of legally or commercially necessary records.
+- Deletion of files when records are eligible for deletion.
+
+Do not automatically delete historical Purchase Orders or transaction evidence without evaluating dependencies and retention requirements.
+
+Document privacy-related product decisions.
+
+Do not claim GDPR compliance, security certification or legal compliance merely because technical controls have been implemented.
+
+Create:
+
+`docs/operations/data-protection.md`
+
+# 14. LOAD AND FAILURE TESTING
+
+Run realistic tests against a staging or local environment.
+
+Test:
+
+### Normal usage
+
+- User registration.
+- Organisation creation.
+- Product creation.
+- RFQ creation.
+- Quotation submission.
+- Quotation comparison.
+- Purchase Order creation.
+- Shipment updates.
+- Document uploads.
+
+### Concurrent usage
+
+- Multiple users accessing one organisation.
+- Multiple organisations accessing the system simultaneously.
+- Concurrent quotation updates.
+- Concurrent Purchase Order requests.
+- Simultaneous document uploads.
+
+### Failure conditions
+
+- Database temporarily unavailable.
+- Supabase Auth unavailable.
+- Storage upload failure.
+- Expired JWT.
+- Invalid JWT.
+- Slow database response.
+- Interrupted requests.
+- Duplicate requests.
+- Invalid imports.
+
+Verify that failures are handled safely and do not leave inconsistent business records.
+
+Do not run destructive tests against production customer data.
+
+Document realistic performance results rather than inventing benchmarks.
+
+# 15. PRODUCTION READINESS CHECKLIST
+
+Create:
+
+`docs/operations/production-readiness-checklist.md`
+
+Include sections for:
+
+### Security
+- Tenant isolation.
+- Authentication.
+- Authorisation.
+- RLS.
+- Storage security.
+- API validation.
+- Secrets management.
+
+### Reliability
+- Database backups.
+- Recovery procedures.
+- Migration process.
+- Health checks.
+- Error monitoring.
+
+### Performance
+- API latency.
+- Database query performance.
+- Frontend performance.
+- Pagination.
+
+### Deployment
+- Staging environment.
+- Production environment.
+- Environment variables.
+- CI/CD.
+- Deployment rollback.
+
+### Operations
+- Incident response.
+- Monitoring.
+- Logs.
+- Support contact process.
+- Data recovery.
+
+For each item, record:
+
+- Status: PASS, FAIL, NOT VERIFIED or NOT APPLICABLE.
+- Evidence.
+- Outstanding action.
+
+Do not mark anything PASS without verification.
+
+# 16. STRICT IMPLEMENTATION RULES
+
+- Inspect before modifying.
+- Preserve existing architecture.
+- Fix critical security issues first.
+- Do not rebuild existing modules.
+- Do not introduce unnecessary dependencies.
+- Do not add billing or subscription functionality.
+- Do not add new AI functionality.
+- Do not add Redis, Kafka, Kubernetes or microservices.
+- Do not expose privileged credentials.
+- Do not bypass tenant-level authorisation.
+- Do not silently weaken existing security controls.
+- Do not make unsupported compliance claims.
+- Do not fabricate performance or security test results.
+- Keep the codebase maintainable.
+
+If a production configuration requires access to an external dashboard or account, document the exact manual configuration steps instead of pretending it has been completed.
+
+# 17. FINAL DELIVERABLES
+
+Create:
+
+`docs/implementation/phase-14-production-readiness-report.md`
+
+Include:
+
+1. Initial security audit.
+2. Critical vulnerabilities discovered.
+3. Security improvements implemented.
+4. Multi-tenant isolation test results.
+5. Authentication and API security results.
+6. Document storage security results.
+7. Database reliability improvements.
+8. Performance improvements.
+9. Dependency audit.
+10. Deployment architecture.
+11. Backup and recovery status.
+12. CI/CD status.
+13. Load and failure test results.
+14. Remaining risks.
+15. Exact manual steps needed before production deployment.
+
+Also update:
+
+- README.md
+- CLAUDE.md
+- Architecture documentation.
+- Deployment documentation.
+- Environment examples.
+- Operational runbooks.
+
+# 18. DEFINITION OF DONE
+
+Phase 14 is complete when:
+
+- Critical security issues are resolved.
+- Multi-tenant isolation tests pass.
+- Authentication and authorisation are verified.
+- Private documents are protected.
+- Sensitive credentials are not exposed.
+- Business-critical operations preserve data integrity.
+- Database migrations are documented and tested.
+- Backup and recovery limitations are explicit.
+- Important performance bottlenecks are addressed.
+- Structured error monitoring is available.
+- Development, staging and production configurations are documented.
+- CI checks run successfully.
+- No critical build or test failures remain.
+- Outstanding production requirements are clearly identified.
+
+Provide a final report with evidence for every completed item.
+
+Clearly distinguish between code completed, configuration completed, and manual deployment tasks still outstanding.
+
+**STOP after Phase 14. Do not start Phase 15 until explicitly instructed.**

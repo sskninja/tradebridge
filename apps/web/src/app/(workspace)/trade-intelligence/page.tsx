@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { SourceProvenancePanel } from "@/components/source-provenance-panel";
 import { getAccessToken, useActiveOrg } from "@/lib/use-active-org";
 
 interface AgreementStatus {
@@ -513,6 +514,8 @@ export default function TradeIntelligencePage() {
           </table>
         )}
       </div>
+
+      <SourceProvenancePanel category="TARIFF" />
     </div>
   );
 }

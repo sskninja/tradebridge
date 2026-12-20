@@ -8,9 +8,15 @@ use tradebridge_api::{
     auth::JwksVerifier,
     build_app,
     config::Config,
-    modules::projects::{
-        models::PoStatus,
-        validation::{can_transition_po, compute_line_total},
+    modules::{
+        data_governance::validation::{
+            is_supported_ad_valorem_duty, parse_tariff_csv, validate_classification_code,
+            validate_date_range, validate_import_rows,
+        },
+        projects::{
+            models::PoStatus,
+            validation::{can_transition_po, compute_line_total},
+        },
     },
     AppState,
 };
@@ -62,6 +68,8 @@ async fn protected_multi_tenant_routes_reject_unauthenticated_requests() {
         format!("/v1/organisations/{org_id}/tasks"),
         format!("/v1/organisations/{org_id}/analytics/overview"),
         "/v1/notifications".to_string(),
+        "/v1/trade-data/sources".to_string(),
+        "/v1/internal/data-admin/imports".to_string(),
     ];
 
     for path in protected_paths {
@@ -124,4 +132,34 @@ fn buyer_supplier_po_lifecycle_and_decimal_precision_are_enforced() {
     assert_eq!(total, 59.97);
     assert!(compute_line_total(-1.0, 10.0).is_err());
     assert!(compute_line_total(10.0, -0.01).is_err());
+}
+
+#[test]
+fn phase13_classification_dates_csv_import_and_duty_type_validation() {
+    assert!(validate_classification_code("HS", "610910").is_ok());
+    assert!(validate_classification_code("EU_CN", "61091000").is_ok());
+    assert!(validate_classification_code("ITC_HS", "61091000").is_ok());
+    assert!(validate_classification_code("EU_TARIC", "6109100010").is_ok());
+    assert!(validate_classification_code("EU_TARIC", "6109").is_err());
+
+    assert!(validate_date_range("2026-12-16", None).is_ok());
+    assert!(validate_date_range("2026-12-16", Some("2026-12-31")).is_ok());
+    assert!(validate_date_range("2026-12-16", Some("2026-01-01")).is_err());
+
+    assert!(is_supported_ad_valorem_duty("MFN"));
+    assert!(is_supported_ad_valorem_duty("AD_VALOREM"));
+    assert!(!is_supported_ad_valorem_duty("SPECIFIC"));
+    assert!(!is_supported_ad_valorem_duty("COMPOUND"));
+
+    let csv = "\
+classification_system,classification_code,origin_country,destination_country,rate_type,mfn_rate_bps,effective_from,effective_to
+EU_CN,61091000,IN,DE,MFN,1200,2026-12-16,
+EU_CN,61091000,IN,DE,MFN,1200,2026-12-16,
+EU_CN,BAD,IN,DE,MFN,1200,2026-12-16,";
+    let parsed = parse_tariff_csv(csv).unwrap();
+    let preview = validate_import_rows(&parsed);
+    assert_eq!(preview.total_rows, 3);
+    assert_eq!(preview.valid_rows.len(), 1);
+    assert_eq!(preview.duplicate_rows, 1);
+    assert_eq!(preview.errors.len(), 2);
 }

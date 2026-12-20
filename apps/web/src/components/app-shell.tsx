@@ -32,6 +32,7 @@ const NAV_ITEMS = [
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/suppliers", label: "Suppliers", icon: Building2 },
+  { href: "/data-governance", label: "Data Sources", icon: FileText },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
