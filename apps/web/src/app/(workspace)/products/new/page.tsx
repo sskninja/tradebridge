@@ -41,10 +41,14 @@ export default function NewProductPage() {
   const [sku, setSku] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
+  const [productType, setProductType] = useState("");
   const [brand, setBrand] = useState("");
   const [modelNumber, setModelNumber] = useState("");
   const [mfgCountry, setMfgCountry] = useState("");
   const [claimedOrigin, setClaimedOrigin] = useState("");
+  const [unitOfMeasure, setUnitOfMeasure] = useState("");
+  const [targetCost, setTargetCost] = useState("");
+  const [targetCurrency, setTargetCurrency] = useState("INR");
 
   const [mediaItems, setMediaItems] = useState<MediaDraft[]>([]);
   const [dragActive, setDragActive] = useState(false);
@@ -113,16 +117,45 @@ export default function NewProductPage() {
                 origin_country: m.origin_country || null,
                 supplier_name: m.supplier_name || null,
               })),
-            specifications: specs
-              .filter(
-                (s) =>
-                  s.specification_name.trim() && s.specification_value.trim()
-              )
-              .map((s) => ({
-                specification_name: s.specification_name,
-                specification_value: s.specification_value,
-                unit: s.unit || null,
-              })),
+            specifications: [
+              ...(productType.trim()
+                ? [
+                    {
+                      specification_name: "Product Type",
+                      specification_value: productType.trim(),
+                      unit: null,
+                    },
+                  ]
+                : []),
+              ...(unitOfMeasure.trim()
+                ? [
+                    {
+                      specification_name: "Unit of Measure",
+                      specification_value: unitOfMeasure.trim(),
+                      unit: null,
+                    },
+                  ]
+                : []),
+              ...(targetCost.trim()
+                ? [
+                    {
+                      specification_name: "Target Cost",
+                      specification_value: targetCost.trim(),
+                      unit: targetCurrency.trim() || "INR",
+                    },
+                  ]
+                : []),
+              ...specs
+                .filter(
+                  (s) =>
+                    s.specification_name.trim() && s.specification_value.trim()
+                )
+                .map((s) => ({
+                  specification_name: s.specification_name,
+                  specification_value: s.specification_value,
+                  unit: s.unit || null,
+                })),
+            ],
           }),
         }
       );
@@ -204,7 +237,19 @@ export default function NewProductPage() {
               type="text"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              placeholder="e.g. Knitted Apparel"
+              placeholder="e.g. Apparel"
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--muted-foreground)]">
+              Product Type
+            </label>
+            <Input
+              type="text"
+              value={productType}
+              onChange={(e) => setProductType(e.target.value)}
+              placeholder="e.g. T-Shirt"
               className="mt-1"
             />
           </div>
@@ -355,6 +400,40 @@ export default function NewProductPage() {
               placeholder="e.g. IN"
               className="mt-1"
             />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--muted-foreground)]">
+              Unit of Measure
+            </label>
+            <Input
+              type="text"
+              value={unitOfMeasure}
+              onChange={(e) => setUnitOfMeasure(e.target.value)}
+              placeholder="e.g. Piece"
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--muted-foreground)]">
+              Target Cost &amp; Currency
+            </label>
+            <div className="mt-1 grid grid-cols-3 gap-2">
+              <Input
+                type="number"
+                step="0.01"
+                value={targetCost}
+                onChange={(e) => setTargetCost(e.target.value)}
+                placeholder="e.g. 400"
+                className="col-span-2"
+              />
+              <Input
+                type="text"
+                maxLength={3}
+                value={targetCurrency}
+                onChange={(e) => setTargetCurrency(e.target.value.toUpperCase())}
+                placeholder="INR"
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
