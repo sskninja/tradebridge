@@ -19,7 +19,7 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.supabase.co",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:8080",
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.onrender.com http://localhost:8080",
       "font-src 'self' data:",
       "frame-ancestors 'none'",
     ].join("; "),
