@@ -163,3 +163,46 @@ EU_CN,BAD,IN,DE,MFN,1200,2026-12-16,";
     assert_eq!(preview.duplicate_rows, 1);
     assert_eq!(preview.errors.len(), 2);
 }
+
+#[tokio::test]
+async fn phase14_health_liveness_readiness_request_id_and_body_limit() {
+    let app = test_app();
+    let live_res = app
+        .oneshot(
+            Request::builder()
+                .uri("/health/live")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(live_res.status(), StatusCode::OK);
+    assert!(live_res.headers().contains_key("x-request-id"));
+
+    let app2 = test_app();
+    let ready_res = app2
+        .oneshot(
+            Request::builder()
+                .uri("/health/ready")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ready_res.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+    // Payload > 2 MiB must be rejected with 413 Payload Too Large
+    let app3 = test_app();
+    let huge = vec![b'a'; 2 * 1024 * 1024 + 64];
+    let limit_res = app3
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/internal/data-admin/imports/preview")
+                .body(Body::from(huge))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(limit_res.status(), StatusCode::PAYLOAD_TOO_LARGE);
+}

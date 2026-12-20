@@ -1,4 +1,4 @@
-use axum::{routing::get, Json, Router};
+use axum::{extract::State, http::StatusCode, routing::get, Json, Router};
 use serde::Serialize;
 
 use crate::{auth::AuthUser, AppState};
@@ -8,6 +8,12 @@ struct HealthResponse {
     status: &'static str,
     service: &'static str,
     version: &'static str,
+}
+
+#[derive(Serialize)]
+struct ReadinessResponse {
+    status: &'static str,
+    database: &'static str,
 }
 
 #[derive(Serialize)]
@@ -25,6 +31,41 @@ async fn health() -> Json<HealthResponse> {
     })
 }
 
+async fn readiness(State(state): State<AppState>) -> (StatusCode, Json<ReadinessResponse>) {
+    let Some(pool) = &state.db else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(ReadinessResponse {
+                status: "unavailable",
+                database: "not_configured",
+            }),
+        );
+    };
+
+    match sqlx::query_scalar::<_, i32>("select 1")
+        .fetch_one(pool)
+        .await
+    {
+        Ok(_) => (
+            StatusCode::OK,
+            Json(ReadinessResponse {
+                status: "ready",
+                database: "ok",
+            }),
+        ),
+        Err(err) => {
+            tracing::error!(error = %err, "readiness database check failed");
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(ReadinessResponse {
+                    status: "unavailable",
+                    database: "error",
+                }),
+            )
+        }
+    }
+}
+
 async fn me(user: AuthUser) -> Json<MeResponse> {
     Json(MeResponse {
         user_id: user.user_id,
@@ -36,6 +77,8 @@ async fn me(user: AuthUser) -> Json<MeResponse> {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/health", get(health))
+        .route("/health/live", get(health))
+        .route("/health/ready", get(readiness))
         .route("/api/v1/me", get(me))
         .merge(crate::modules::organisations::router())
         .merge(crate::modules::products::router())

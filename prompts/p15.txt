@@ -1,0 +1,683 @@
+# TRADEBRIDGE — PHASE 15: BETA LAUNCH, FIRST CUSTOMERS & MARKET VALIDATION
+
+You are working on TradeBridge, an India–EU cross-border trade SaaS platform.
+
+The product has been developed through multiple implementation phases. Your task is to prepare it for a controlled beta launch and onboard the first real businesses.
+
+This phase is about validating the product with actual exporters, manufacturers, suppliers, importers and sourcing companies.
+
+**Do not spend this phase building another large set of features. Prioritise customer onboarding, usability, real-world workflows, feedback and product validation.**
+
+# 1. FIRST: REVIEW ACTUAL PRODUCT READINESS
+
+Before beginning launch activities:
+
+1. Inspect the entire repository.
+2. Read CLAUDE.md and README.md.
+3. Review the Phase 12 integration report.
+4. Review the Phase 13 data quality report.
+5. Review the Phase 14 production-readiness report.
+6. Verify the actual deployed application, if available.
+7. Run the existing test suites.
+8. Inspect incomplete features and known limitations.
+9. Verify that the application can support real users.
+10. Identify any outstanding critical security issues.
+
+Create:
+
+`docs/launch/beta-readiness-audit.md`
+
+Classify each item:
+
+- READY.
+- READY WITH LIMITATIONS.
+- NOT READY.
+- BLOCKED.
+
+Do not claim the product is production-ready if critical security, data integrity or deployment issues remain.
+
+Do not begin onboarding real businesses until critical issues are resolved.
+
+# 2. DEFINE THE FIRST BETA CUSTOMER SEGMENT
+
+The initial target market is India–EU cross-border trade.
+
+Start with two customer groups.
+
+### Group A: Indian exporters and manufacturers
+
+Prioritise businesses that:
+
+- Export or want to export to European markets.
+- Manufacture textiles, apparel or home furnishings.
+- Receive enquiries from international buyers.
+- Prepare quotations and product specifications.
+- Handle export documents.
+- Need to understand tariffs, origin requirements and compliance.
+- Currently manage their workflow through Excel, email and WhatsApp.
+
+### Group B: European importers and sourcing companies
+
+Prioritise businesses that:
+
+- Source products from Indian manufacturers.
+- Compare quotations from multiple suppliers.
+- Need visibility into landed costs.
+- Need supplier and product documentation.
+- Want better visibility into origin and compliance requirements.
+- Coordinate purchase orders and shipments.
+
+Do not target every industry immediately.
+
+Use textiles, apparel and home furnishings as the initial validation segment, while keeping the product architecture industry-independent.
+
+# 3. BUILD AN INITIAL CUSTOMER DISCOVERY LIST
+
+Create a practical research process to identify potential beta customers.
+
+Research:
+
+- Indian textile exporters.
+- Apparel manufacturers.
+- Home furnishing exporters.
+- Export-oriented manufacturing companies.
+- European textile importers.
+- European apparel sourcing companies.
+- European home furnishing distributors.
+- Sourcing agencies working with Indian suppliers.
+
+Potential research sources:
+
+- Federation of Indian Export Organisations (FIEO).
+- Export Promotion Councils.
+- Apparel Export Promotion Council (AEPC).
+- Textiles Export Promotion Council (TEXPROCIL).
+- Handloom Export Promotion Council.
+- Government trade directories.
+- Trade fair exhibitor directories.
+- LinkedIn company pages.
+- Public company websites.
+- Industry associations.
+
+Prioritise businesses that are likely to have recurring sourcing or export workflows.
+
+For every prospect, collect only publicly available business information:
+
+- Company name.
+- Country.
+- Industry.
+- Website.
+- Public business contact page.
+- Business type.
+- Relevant product categories.
+- Why the company might benefit from TradeBridge.
+- Potential onboarding approach.
+
+Do not invent company contacts, email addresses, buyer relationships or interest.
+
+Do not scrape restricted websites or collect personal contact information unnecessarily.
+
+Create:
+
+`docs/launch/beta-prospect-research.md`
+
+Start with a manageable list of approximately:
+
+- 30 Indian exporters or manufacturers.
+- 20 European importers or sourcing companies.
+
+Treat this as a research target, not a requirement to fabricate results.
+
+# 4. CUSTOMER INTERVIEW PLAN
+
+Before trying to sell the platform, understand how businesses currently work.
+
+Develop separate interview guides for exporters and importers.
+
+### Indian exporter interview topics
+
+Understand:
+
+1. How do they receive international enquiries?
+2. How do they prepare quotations?
+3. How do they manage multiple buyer enquiries?
+4. How do they maintain product specifications?
+5. How do they share documents with buyers?
+6. How do they calculate export pricing?
+7. How do they determine product classifications?
+8. How do they understand destination-country duties?
+9. How do they establish origin eligibility?
+10. How do they manage compliance documentation?
+11. How do they manage Purchase Orders?
+12. How do they track shipments?
+13. Which processes still depend on Excel, email or WhatsApp?
+14. What causes the most delays or mistakes?
+15. Which software do they already use?
+16. Would they use a shared workspace with their international buyers?
+
+### European importer interview topics
+
+Understand:
+
+1. How do they find Indian suppliers?
+2. How do they request quotations?
+3. How do they compare suppliers?
+4. How do they verify product specifications?
+5. How do they calculate landed costs?
+6. How do they evaluate tariffs and preferential treatment?
+7. How do they verify supplier-origin claims?
+8. What compliance documents do they require?
+9. How do they manage supplier communication?
+10. How do they issue Purchase Orders?
+11. How do they track shipments?
+12. What information do they repeatedly request from suppliers?
+13. What causes sourcing delays?
+14. Which existing tools do they use?
+15. What would make them adopt a new platform?
+
+Do not lead interviewees by describing every TradeBridge feature.
+
+Focus on existing problems, current spending, frequency and operational impact.
+
+Create:
+
+`docs/launch/customer-discovery-guide.md`
+
+# 5. BUILD THE BETA ONBOARDING EXPERIENCE
+
+Create a simple onboarding process.
+
+The user should be able to:
+
+1. Register.
+2. Create an organisation.
+3. Select whether they primarily act as an exporter, importer, manufacturer or sourcing company.
+4. Enter company information.
+5. Select relevant product categories.
+6. Invite colleagues.
+7. Create or import their first product.
+8. Start a trade project.
+9. Invite a business partner.
+10. Complete their first useful workflow.
+
+Do not force users to fill out unnecessary information during registration.
+
+Use progressive onboarding.
+
+Only ask for information required for the next task.
+
+### Sample onboarding paths
+
+Exporter:
+
+Register → Organisation → Add Product → Product Specifications → Invite Buyer → Receive RFQ → Submit Quotation.
+
+Importer:
+
+Register → Organisation → Create Trade Project → Add Product Requirement → Create RFQ → Invite Supplier → Compare Quotations.
+
+Make the first useful action achievable without completing every profile field.
+
+# 6. CREATE A CONTROLLED BETA PROGRAMME
+
+Do not open unrestricted registration immediately.
+
+Start with a controlled beta cohort.
+
+Suggested initial targets:
+
+- 5–10 Indian exporters or manufacturers.
+- 3–5 European importers or sourcing companies.
+- 2–3 supplier-buyer pairs willing to test a shared workflow.
+
+These are target numbers, not claims about existing customers.
+
+Create a simple onboarding process:
+
+1. Identify prospect.
+2. Conduct discovery call.
+3. Confirm problem and workflow fit.
+4. Invite company.
+5. Help set up its organisation.
+6. Import or create initial product information.
+7. Connect the business with a trading partner where appropriate.
+8. Observe the workflow.
+9. Record friction points.
+10. Schedule follow-up.
+
+Maintain a manual onboarding process initially.
+
+Do not build a complicated CRM system.
+
+# 7. REAL-WORLD WORKFLOW VALIDATION
+
+The beta programme must test actual business activities.
+
+### Scenario A: Buyer sourcing a product
+
+A European buyer should be able to:
+
+- Create a product requirement.
+- Add specifications.
+- Create an RFQ.
+- Invite Indian suppliers.
+- Receive quotations.
+- Compare commercial terms.
+- Review estimated landed costs.
+- Inspect tariff and origin information.
+- Review compliance evidence.
+- Select a supplier.
+- Create a Purchase Order.
+
+### Scenario B: Indian exporter responding
+
+An Indian exporter should be able to:
+
+- Create its product catalogue.
+- Maintain product specifications.
+- Receive RFQs.
+- Prepare quotations.
+- Upload relevant documentation.
+- Share origin and compliance evidence.
+- Receive an accepted Purchase Order.
+- Manage shipment milestones.
+
+### Scenario C: Complete trading workflow
+
+A buyer and supplier should jointly complete one project through:
+
+Product requirement → RFQ → Quotation → Comparison → Acceptance → Purchase Order → Shipment → Delivery.
+
+Use real business information only with the explicit permission of participating businesses.
+
+For demonstration purposes, clearly label fictional or sample data.
+
+# 8. CREATE A BETA FEEDBACK SYSTEM
+
+Build a lightweight feedback mechanism.
+
+Users should be able to report:
+
+- Bugs.
+- Confusing workflows.
+- Missing functionality.
+- Incorrect information.
+- Data-quality problems.
+- Feature requests.
+- Performance problems.
+
+Capture:
+
+- Organisation.
+- User.
+- Relevant module.
+- Description.
+- Severity.
+- Reproduction steps.
+- Screenshot or attachment where appropriate.
+- Submission date.
+- Resolution status.
+
+Suggested feedback categories:
+
+- Critical blocker.
+- Incorrect trade information.
+- Workflow confusion.
+- Missing feature.
+- Performance issue.
+- General suggestion.
+
+Allow users to submit feedback from within the application.
+
+Use existing notification and task functionality if appropriate.
+
+Do not build an unnecessary support ticketing platform.
+
+# 9. PRODUCT USAGE AND ACTIVATION METRICS
+
+Implement lightweight product analytics using the existing architecture.
+
+Measure meaningful business activity.
+
+### Activation
+
+- Registered users.
+- Organisations created.
+- Products created.
+- First trade project created.
+- First RFQ created.
+- First supplier invited.
+- First quotation submitted.
+- First quotation comparison completed.
+
+### Engagement
+
+- Weekly active organisations.
+- Active buyers.
+- Active suppliers.
+- RFQs per organisation.
+- Quotations per RFQ.
+- Projects updated.
+- Documents uploaded.
+- Purchase Orders created.
+- Shipments updated.
+
+### Workflow completion
+
+Measure how many projects progress through:
+
+- Project creation.
+- RFQ.
+- Quotation.
+- Acceptance.
+- Purchase Order.
+- Shipment.
+- Delivery.
+
+### Customer validation
+
+Track:
+
+- Discovery interviews completed.
+- Businesses agreeing to beta.
+- Businesses completing onboarding.
+- Businesses completing a real workflow.
+- Businesses returning after initial use.
+- Businesses requesting continued access.
+- Businesses willing to discuss paid plans.
+
+Use privacy-conscious, aggregate metrics.
+
+Do not collect unnecessary personal data or inspect private commercial documents for analytics.
+
+Do not build a separate analytics database.
+
+# 10. DEFINE BETA SUCCESS CRITERIA
+
+Create measurable initial validation goals.
+
+Suggested targets:
+
+| Metric | Initial target |
+|---|---:|
+| Customer interviews | 15 |
+| Beta organisations | 8–15 |
+| Active supplier-buyer pairs | 2–3 |
+| Products onboarded | 20+ |
+| Real RFQs created | 5+ |
+| Quotations submitted | 10+ |
+| Complete trading workflows | 2+ |
+| Organisations returning weekly | 5+ |
+
+These are validation goals, not guaranteed outcomes.
+
+Record actual results.
+
+Do not manipulate metrics by counting test accounts or internal demonstration data as real customer activity.
+
+A failed workflow is useful feedback and must be recorded honestly.
+
+# 11. CREATE A CUSTOMER-FACING WEBSITE
+
+Audit the existing public website.
+
+Improve it so that a prospective customer can quickly understand:
+
+- What TradeBridge does.
+- Who it is for.
+- Which business problems it solves.
+- How buyers use it.
+- How exporters use it.
+- How quotations can be compared.
+- How landed costs and trade information are presented.
+- How documents and shipments are managed.
+
+Create clear calls to action:
+
+- Request Beta Access.
+- Join as an Exporter.
+- Join as an Importer.
+- Contact the Team.
+
+Do not claim:
+
+- Guaranteed duty savings.
+- Guaranteed FTA eligibility.
+- Guaranteed supplier verification.
+- Legal or customs approval.
+- Regulatory compliance certification.
+
+Use clear language and actual product screenshots where available.
+
+Avoid generic AI-generated marketing claims.
+
+Do not publish fake testimonials, fake customer logos or fabricated performance numbers.
+
+# 12. CUSTOMER COMMUNICATION AND ONBOARDING MATERIAL
+
+Create practical onboarding documentation.
+
+Prepare:
+
+`docs/launch/exporter-onboarding-guide.md`
+
+`docs/launch/importer-onboarding-guide.md`
+
+`docs/launch/beta-faq.md`
+
+`docs/launch/customer-demo-script.md`
+
+The materials should explain:
+
+- How to register.
+- How to create an organisation.
+- How to add products.
+- How to create an RFQ.
+- How to invite a business partner.
+- How to submit and compare quotations.
+- How to review landed-cost estimates.
+- How to manage documents.
+- How to create Purchase Orders.
+- How to track shipments.
+- How to report problems.
+
+Explain the limitations of preliminary tariff, origin and compliance assessments.
+
+Clearly distinguish platform information from official customs or legal decisions.
+
+# 13. CUSTOMER OUTREACH STRATEGY
+
+Develop a practical, founder-led outreach process.
+
+Prioritise:
+
+1. Existing business relationships.
+2. Exporters and suppliers accessible through industry networks.
+3. European buyers sourcing from India.
+4. Trade associations.
+5. Relevant industry events.
+6. LinkedIn business outreach.
+7. Referrals between buyers and suppliers.
+
+Prepare separate outreach drafts for:
+
+- Indian exporters.
+- Indian manufacturers.
+- European importers.
+- European sourcing companies.
+- Industry associations.
+
+Keep the message short, specific and focused on learning about the business workflow.
+
+Do not send automated bulk spam.
+
+Do not promise that the FTA is already operational unless its legal status and product-specific applicability have been verified.
+
+Do not claim existing customers or partnerships that have not been secured.
+
+# 14. BETA SUPPORT AND ISSUE MANAGEMENT
+
+Create a lightweight founder-operated support process.
+
+Document:
+
+- How users report problems.
+- How critical problems are escalated.
+- How trade-data issues are reviewed.
+- How user access is managed.
+- How beta accounts are deactivated.
+- How customer data requests are handled.
+- How incidents are communicated.
+
+Prioritise:
+
+1. Security issues.
+2. Incorrect trade calculations or legal-source information.
+3. Data loss.
+4. Broken core workflows.
+5. Usability issues.
+6. Nonessential feature requests.
+
+Never silently alter a user's historical commercial information to fix a problem.
+
+# 15. PRICING RESEARCH — VALIDATION ONLY
+
+Subscriptions and payment integration are intentionally deferred.
+
+Do not implement billing in this phase.
+
+However, use customer interviews to understand:
+
+- Which features are valuable enough to pay for.
+- Whether buyers or exporters would pay.
+- Whether organisations prefer monthly or annual plans.
+- Whether pricing should be based on users, projects, documents or usage.
+- Whether a free tier is important.
+- Which workflows are business-critical.
+
+Do not finalise pricing based on guesses.
+
+Record pricing feedback and willingness-to-pay evidence.
+
+Do not add payment gateways, subscription tables, checkout pages or billing infrastructure.
+
+# 16. SECURITY AND CUSTOMER DATA DURING BETA
+
+Beta users are real businesses.
+
+Maintain the security controls established in Phase 14.
+
+Before inviting a business:
+
+- Verify its organisation access.
+- Verify document permissions.
+- Verify user roles.
+- Verify organisation isolation.
+- Confirm data deletion and export procedures.
+- Confirm that demo data cannot be confused with customer data.
+
+Do not use customer data for public demonstrations without permission.
+
+Do not share supplier quotations or commercial documents with other organisations without explicit authorisation.
+
+# 17. FINAL DELIVERABLES
+
+Create:
+
+`docs/launch/beta-launch-plan.md`
+
+`docs/launch/beta-readiness-audit.md`
+
+`docs/launch/beta-prospect-research.md`
+
+`docs/launch/customer-discovery-guide.md`
+
+`docs/launch/exporter-onboarding-guide.md`
+
+`docs/launch/importer-onboarding-guide.md`
+
+`docs/launch/beta-faq.md`
+
+`docs/launch/customer-demo-script.md`
+
+`docs/launch/beta-feedback-process.md`
+
+`docs/launch/beta-metrics.md`
+
+Also update:
+
+- README.md.
+- CLAUDE.md.
+- Public website.
+- Product onboarding.
+- Relevant operational documentation.
+
+# 18. FINAL REPORT
+
+Create:
+
+`docs/implementation/phase-15-beta-launch-report.md`
+
+Include:
+
+1. Product readiness status.
+2. Outstanding launch blockers.
+3. Initial customer segments.
+4. Prospect research completed.
+5. Interview process.
+6. Beta onboarding process.
+7. Customer-facing improvements.
+8. Feedback functionality.
+9. Analytics implemented.
+10. Beta success metrics.
+11. Pricing research findings, if actual customer evidence exists.
+12. Remaining product limitations.
+13. Recommended next steps.
+
+Clearly distinguish:
+
+- Research completed.
+- Outreach prepared.
+- Outreach actually sent.
+- Interviews completed.
+- Businesses that agreed to participate.
+- Businesses actually onboarded.
+- Real workflows completed.
+
+Never fabricate customer acquisition or validation results.
+
+# 19. STRICT EXECUTION RULES
+
+- Audit before modifying.
+- Do not rebuild existing modules.
+- Do not add unnecessary product features.
+- Do not introduce new infrastructure without justification.
+- Do not implement subscriptions or payment gateways.
+- Do not use fabricated customer data as real evidence.
+- Do not promise legal or customs outcomes.
+- Do not publish unsupported marketing claims.
+- Do not expose customer information.
+- Do not automate bulk outreach.
+- Keep the beta process manageable for a small founding team.
+
+If a task requires direct access to external company accounts, email systems or deployment dashboards, document the required manual action rather than pretending it has been performed.
+
+# 20. DEFINITION OF DONE
+
+Phase 15 is complete when:
+
+- Product readiness has been audited.
+- Critical launch blockers are resolved.
+- Exporter and importer onboarding journeys are usable.
+- The customer-facing website explains the product clearly.
+- Beta feedback can be collected.
+- Meaningful activation and workflow metrics are available.
+- Customer discovery and outreach materials are ready.
+- The beta programme has a practical operating process.
+- Customer data remains protected.
+- Real customer results are distinguished from targets and demonstrations.
+- Documentation accurately reflects the launch status.
+
+Provide a final report and a short list of the exact actions the founder must perform to begin onboarding the first customers.
+
+**STOP after Phase 15. Do not start another implementation phase until explicitly instructed.**
