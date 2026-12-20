@@ -92,4 +92,5 @@ pub fn router() -> Router<AppState> {
         .merge(crate::modules::workflow::router())
         .merge(crate::modules::analytics::router())
         .merge(crate::modules::data_governance::router())
+        .merge(crate::modules::configuration::router())
 }

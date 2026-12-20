@@ -27,3 +27,9 @@ Build only what the current sprint needs. Keep the codebase small. Avoid unneces
 - Use semantic CSS variables from `apps/web/src/styles/globals.css` (`--background`, `--card`, `--foreground`, `--muted`, `--border`, `--accent`) and `.tabular-nums` for all numeric/currency columns.
 - Never add gradients, glowing borders, decorative charts, or unrequested UI libraries.
 - Always wrap data tables in `Table` (`overflow-x-auto`) and keep `AppShell` responsive across desktop and mobile.
+
+## Test Commands & Component Reuse
+- **Frontend Typecheck & Build:** `cd apps/web && npm run typecheck && npm run build`
+- **Playwright E2E:** `cd apps/web && npm run test:e2e`
+- **Rust API Tests (Linux/CI):** `cargo fmt --manifest-path services/api/Cargo.toml -- --check && cargo test --manifest-path services/api/Cargo.toml`
+- Always reuse existing `components/ui/*` and `components/patterns/*` before creating any new UI component.

@@ -12,7 +12,9 @@ import {
   ChevronRight,
   Database,
   FileText,
+  FunctionSquare,
   Globe,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -22,6 +24,7 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
+  Sliders,
   Truck,
   X,
 } from "lucide-react";
@@ -50,7 +53,15 @@ const NAV_GROUPS = [
     label: "Trade Intelligence",
     items: [
       { href: "/trade-intelligence", label: "Tariffs & Landed Cost", icon: Globe },
-      { href: "/data-governance", label: "Data Sources", icon: Database },
+    ],
+  },
+  {
+    label: "Configuration",
+    items: [
+      { href: "/configuration/formulas", label: "Formula Library", icon: FunctionSquare },
+      { href: "/configuration/business-rules", label: "Business Rules", icon: Sliders },
+      { href: "/data-governance", label: "Trade Rules & Sources", icon: Database },
+      { href: "/configuration/history", label: "Versions & Change History", icon: History },
     ],
   },
   {

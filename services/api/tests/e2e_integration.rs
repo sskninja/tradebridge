@@ -9,6 +9,9 @@ use tradebridge_api::{
     build_app,
     config::Config,
     modules::{
+        configuration::{
+            evaluator::evaluate_formula, rules::evaluate_business_rule,
+        },
         data_governance::validation::{
             is_supported_ad_valorem_duty, parse_tariff_csv, validate_classification_code,
             validate_date_range, validate_import_rows,
@@ -71,6 +74,9 @@ async fn protected_multi_tenant_routes_reject_unauthenticated_requests() {
         "/v1/trade-data/sources".to_string(),
         "/v1/internal/data-admin/imports".to_string(),
         format!("/v1/organisations/{org_id}/feedback"),
+        format!("/v1/organisations/{org_id}/formulas"),
+        format!("/v1/organisations/{org_id}/business-rules"),
+        format!("/v1/organisations/{org_id}/configuration-history"),
     ];
 
     for path in protected_paths {
@@ -206,4 +212,44 @@ async fn phase14_health_liveness_readiness_request_id_and_body_limit() {
         .await
         .unwrap();
     assert_eq!(limit_res.status(), StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[test]
+fn configuration_formula_evaluator_and_business_rules_are_deterministic_and_safe() {
+    let vars = vec![
+        "product_cost".into(),
+        "freight".into(),
+        "insurance".into(),
+        "customs_duty".into(),
+        "other_costs".into(),
+    ];
+    let mut inputs = std::collections::HashMap::new();
+    inputs.insert("product_cost".into(), 1000.0);
+    inputs.insert("freight".into(), 100.0);
+    inputs.insert("insurance".into(), 20.0);
+    inputs.insert("customs_duty".into(), 50.0);
+    inputs.insert("other_costs".into(), 30.0);
+
+    let res = evaluate_formula(
+        "product_cost + freight + insurance + customs_duty + other_costs",
+        &vars,
+        &inputs,
+    )
+    .unwrap();
+    assert_eq!(res, 1200.0);
+
+    // Reject unknown variables, unsupported functions, and division by zero
+    assert!(evaluate_formula("product_cost + unknown_var", &vars, &inputs).is_err());
+    assert!(evaluate_formula("eval(product_cost)", &vars, &inputs).is_err());
+    inputs.insert("other_costs".into(), 0.0);
+    assert!(evaluate_formula("product_cost / other_costs", &vars, &inputs).is_err());
+
+    // Business rule threshold check
+    let sample = serde_json::json!({ "quotation_total_cost": 15000.0 });
+    assert!(
+        evaluate_business_rule("quotation_total_cost", "GT", "10000", &sample).unwrap()
+    );
+    assert!(
+        !evaluate_business_rule("quotation_total_cost", "LT", "10000", &sample).unwrap()
+    );
 }
