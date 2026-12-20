@@ -1,4 +1,5 @@
 pub mod automation;
+pub mod feedback;
 pub mod models;
 pub mod notifications;
 pub mod tasks;
@@ -71,5 +72,9 @@ pub fn router() -> Router<AppState> {
         .route(
             "/v1/internal/scheduler/run",
             post(automation::run_scheduled_reminders),
+        )
+        .route(
+            "/v1/organisations/{org_id}/feedback",
+            get(feedback::list_feedback).post(feedback::submit_feedback),
         )
 }

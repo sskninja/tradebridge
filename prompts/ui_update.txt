@@ -1,0 +1,758 @@
+# TRADEBRIDGE — COMPLETE UI/UX RESCUE AND PROFESSIONAL REDESIGN
+
+You are working on TradeBridge, an India–EU cross-border trade SaaS application.
+
+The current UI is visually poor, inconsistent, difficult to navigate and has broken layouts and components.
+
+I do not want minor CSS adjustments.
+
+I want a comprehensive UI/UX audit and professional redesign of the existing application.
+
+Your goal is to transform TradeBridge into a polished, modern, enterprise-quality B2B SaaS product.
+
+## 1. MANDATORY DESIGN SKILL
+
+Before starting:
+
+1. Check whether the `ui-ux-pro-max` skill is installed.
+2. If available, read and follow its complete instructions.
+3. Use its design-system recommendations and searchable design references.
+4. If it is missing, report that it needs installation. Do not pretend it was used.
+5. Follow the official shadcn/ui component documentation.
+
+Use:
+
+- UI UX Pro Max skill.
+- shadcn/ui.
+- shadcn Blocks.
+- Tailwind CSS.
+- Lucide icons.
+
+Official references:
+
+https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+
+https://ui.shadcn.com/
+
+https://ui.shadcn.com/blocks
+
+https://ui.shadcn.com/docs/components
+
+Do not install an alternative component library if shadcn/ui already exists.
+
+## 2. FIRST: AUDIT THE ENTIRE CURRENT UI
+
+Do not immediately start replacing components.
+
+Inspect:
+
+- All Next.js routes.
+- Existing page layouts.
+- Shared components.
+- Sidebar and navigation.
+- Dashboard.
+- Authentication screens.
+- Organisation switcher.
+- Product catalogue.
+- Product details.
+- Product forms.
+- Trade projects.
+- RFQ pages.
+- Quotations.
+- Quote comparison.
+- Purchase Orders.
+- Shipment tracking.
+- Documents.
+- Tariff intelligence.
+- Origin assessments.
+- Compliance assessments.
+- Tasks.
+- Notifications.
+- Analytics.
+- Settings.
+
+Check:
+
+- Broken responsive layouts.
+- Overlapping elements.
+- Inconsistent spacing.
+- Bad typography.
+- Inconsistent component sizes.
+- Excessive cards.
+- Poor contrast.
+- Inconsistent colours.
+- Broken forms.
+- Bad table layouts.
+- Misaligned buttons.
+- Missing loading states.
+- Missing empty states.
+- Inconsistent modals.
+- Navigation problems.
+- Horizontal overflow.
+- Mobile usability.
+
+Create:
+
+`docs/design/ui-audit.md`
+
+Record the problems and propose a unified redesign before implementing.
+
+## 3. THE DESIGN DIRECTION
+
+TradeBridge must feel like a professional B2B enterprise product.
+
+Use the following design references as inspiration for quality and clarity, not for copying their branding:
+
+- Linear: excellent hierarchy and navigation.
+- Stripe Dashboard: professional financial and operational interfaces.
+- Ramp: clear business workflows and data presentation.
+- Mercury: clean typography and restrained visual design.
+- Modern enterprise procurement and logistics software.
+
+### Desired aesthetic
+
+Professional.
+Minimal.
+Precise.
+Confident.
+Readable.
+Information-dense without being cluttered.
+
+Avoid:
+
+- Generic AI dashboard aesthetics.
+- Excessive gradients.
+- Glassmorphism everywhere.
+- Glowing borders.
+- Oversized decorative headings.
+- Random colourful cards.
+- Too many rounded containers.
+- Excessive shadows.
+- Huge empty spaces.
+- Emoji-based navigation.
+- Random icon combinations.
+- Repeated dashboard cards that add no value.
+- Unnecessary animations.
+
+### Colour direction
+
+Create a cohesive design system.
+
+Suggested direction:
+
+- Warm neutral or very light grey application background.
+- White content surfaces.
+- Deep navy or charcoal primary text.
+- Muted teal or restrained green for positive business states.
+- Neutral grey for secondary information.
+- Carefully chosen amber and red for warnings and errors.
+
+Use a small, consistent colour palette.
+
+Do not assign random colours to every module.
+
+Create reusable CSS variables and theme tokens.
+
+### Typography
+
+Choose one professional font pairing using the design skill.
+
+Prioritise:
+
+- Clear page titles.
+- Readable section headings.
+- Consistent body text.
+- Well-formatted financial values.
+- Tabular numbers for prices and quantities.
+- Proper line heights.
+- Consistent font weights.
+
+Avoid oversized headings in application pages.
+
+## 4. ESTABLISH ONE COMPLETE DESIGN SYSTEM
+
+Create or improve the shared design system.
+
+Use shadcn/ui as the primary component foundation.
+
+Required shared components:
+
+- Button.
+- Input.
+- Textarea.
+- Select.
+- Checkbox.
+- Radio group.
+- Date picker.
+- Dialog.
+- Alert dialog.
+- Dropdown menu.
+- Tooltip.
+- Popover.
+- Tabs.
+- Breadcrumb.
+- Badge.
+- Card.
+- Table.
+- Data table.
+- Pagination.
+- Skeleton.
+- Empty state.
+- Alert.
+- Toast or notification.
+- Sheet.
+- Sidebar.
+- Command menu.
+- Form field.
+- Status indicator.
+
+Use existing shadcn components where available.
+
+Install only missing components using the correct package manager.
+
+Do not create custom versions of components that already exist in shadcn/ui without a clear reason.
+
+Create reusable application-level components for:
+
+- Page header.
+- Page description.
+- Page actions.
+- Search and filter toolbar.
+- Data table toolbar.
+- Status badge.
+- Entity summary.
+- Empty state.
+- Loading state.
+- Confirmation dialog.
+- Form section.
+- Activity timeline.
+
+All modules should use the same component patterns.
+
+## 5. REDESIGN THE APPLICATION SHELL
+
+The application shell is the foundation of the experience.
+
+Implement a consistent professional layout.
+
+### Sidebar
+
+Use shadcn Sidebar components.
+
+Organise navigation into clear groups:
+
+WORKSPACE
+- Overview
+- Trade Projects
+- Products
+
+TRADE OPERATIONS
+- Buyers & Suppliers
+- RFQs
+- Quotations
+- Purchase Orders
+- Shipments
+
+TRADE INTELLIGENCE
+- Tariffs & Landed Cost
+- Rules of Origin
+- Product Compliance
+
+RESOURCES
+- Documents
+- Tasks
+- Reports
+
+SETTINGS
+- Organisation Settings
+- Team Members
+- Account Settings
+
+Adapt navigation to actual implemented routes.
+
+Do not add links to nonexistent functionality.
+
+Requirements:
+
+- Collapsible sidebar.
+- Consistent icons.
+- Active route indication.
+- Organisation switcher.
+- User profile section.
+- Responsive mobile navigation.
+- Clear group separation.
+- Consistent spacing.
+
+### Top header
+
+Include:
+
+- Breadcrumbs.
+- Page context.
+- Search where appropriate.
+- Notification access.
+- User menu.
+
+Avoid unnecessary controls.
+
+## 6. REDESIGN THE DASHBOARD
+
+The dashboard must feel like a useful business workspace.
+
+It should answer:
+
+- What is happening in my trade operations?
+- What requires my attention?
+- What should I do next?
+
+Suggested structure:
+
+### Header
+
+Good morning / Welcome back.
+
+Show the current organisation and a meaningful page description.
+
+### Operational overview
+
+Display a restrained set of useful metrics:
+
+- Active trade projects.
+- Open RFQs.
+- Quotations awaiting review.
+- Active Purchase Orders.
+- Shipments in progress.
+
+### Main workspace
+
+Use a useful layout with:
+
+- Recent trade projects.
+- Pending actions.
+- Recent activity.
+- Shipment updates.
+- Tasks requiring attention.
+
+### Quick actions
+
+Examples:
+
+- Create trade project.
+- Add product.
+- Create RFQ.
+- Upload document.
+
+Only show actions that actually work.
+
+Do not fill the dashboard with decorative charts.
+
+Do not invent numbers.
+
+Do not display sample metrics as real business data.
+
+Use well-designed empty states for new organisations.
+
+## 7. REDESIGN DATA TABLES
+
+Tables are extremely important in TradeBridge.
+
+Use shadcn Table and Data Table patterns.
+
+Apply consistent patterns to:
+
+- Products.
+- Buyers and suppliers.
+- RFQs.
+- Quotations.
+- Purchase Orders.
+- Shipments.
+- Documents.
+- Tasks.
+- Trade-data records.
+
+Every table should support the appropriate subset of:
+
+- Search.
+- Filters.
+- Sorting.
+- Pagination.
+- Row actions.
+- Clear status indicators.
+- Empty states.
+- Loading states.
+
+Requirements:
+
+- Consistent row height.
+- Proper column widths.
+- Readable typography.
+- Proper alignment of numbers and currencies.
+- Truncated long text with useful tooltips.
+- Responsive behaviour.
+- No unnecessary decorative columns.
+
+Do not put every action inside a large colourful button.
+
+Use appropriate dropdown actions.
+
+## 8. REDESIGN FORMS AND WORKFLOWS
+
+Forms must be easy for business users.
+
+Apply a consistent form design.
+
+Requirements:
+
+- Clearly labelled fields.
+- Helpful descriptions.
+- Required-field indicators.
+- Inline validation.
+- Logical field grouping.
+- Consistent spacing.
+- Proper select controls.
+- Date and currency inputs.
+- Clear save and cancel actions.
+- Loading and submission states.
+- Confirmation for destructive actions.
+
+Avoid extremely long forms.
+
+Split complicated workflows into logical sections or steps when useful.
+
+Preserve existing validation and backend API contracts.
+
+## 9. REDESIGN PRODUCT MASTER
+
+The product catalogue should look like a serious product information management workspace.
+
+Provide:
+
+- Product list.
+- Product search.
+- Filters.
+- Product status.
+- Product creation.
+- Product details.
+- Product specifications.
+- Materials.
+- Classifications.
+- Documents.
+- Origin information.
+- Compliance information.
+
+Product details should be organised into logical tabs or sections.
+
+Do not put every field on one enormous page.
+
+Make missing product information understandable.
+
+## 10. REDESIGN TRADE PROJECTS
+
+Trade Projects should feel like the central business workspace.
+
+Create a polished project detail layout.
+
+Include:
+
+- Project overview.
+- Buyer and supplier.
+- Product requirements.
+- RFQs.
+- Quotations.
+- Quote comparison.
+- Purchase Orders.
+- Documents.
+- Origin and compliance assessments.
+- Shipments.
+- Activity timeline.
+
+Use clear section navigation.
+
+Show progress through the workflow without creating unnecessary decorative progress bars.
+
+Make the next action obvious.
+
+## 11. REDESIGN QUOTATIONS AND COMPARISON
+
+This is one of the most important TradeBridge differentiators.
+
+The quotation comparison interface must be especially polished.
+
+Display:
+
+- Supplier.
+- Unit price.
+- Currency.
+- Minimum order quantity.
+- Lead time.
+- Payment terms.
+- Incoterms.
+- Freight assumptions.
+- Estimated landed cost.
+- Applicable duty information.
+- Origin assessment status.
+- Compliance readiness.
+
+Use an aligned comparison layout.
+
+Make important commercial differences easy to understand.
+
+Never visually imply that an estimated tariff or origin result is legally confirmed.
+
+Do not change calculation logic.
+
+## 12. REDESIGN TARIFF, ORIGIN AND COMPLIANCE SCREENS
+
+These pages must be professional and trustworthy.
+
+Use clear data layouts.
+
+For tariff information:
+
+- Product classification.
+- Country of origin.
+- Destination.
+- MFN rate.
+- Preferential rate where applicable.
+- Effective date.
+- Agreement status.
+- Source reference.
+- Data confidence.
+
+For origin:
+
+- Applicable rule.
+- Product information.
+- Materials.
+- Manufacturing steps.
+- Evidence.
+- Assessment status.
+- Review requirements.
+
+For compliance:
+
+- Applicable requirement.
+- Legal source.
+- Evidence.
+- Assessment status.
+- Outstanding actions.
+
+Use clear status indicators and source details.
+
+Avoid making the pages look like generic AI chat interfaces.
+
+## 13. DOCUMENTS AND SHIPMENTS
+
+Document management should feel like a clean professional file workspace.
+
+Use:
+
+- File list.
+- Document type.
+- Associated product or project.
+- Upload date.
+- Version.
+- Verification status.
+- Actions.
+
+Shipment screens should show:
+
+- Shipment reference.
+- Related Purchase Order.
+- Origin and destination.
+- Transport mode.
+- Current status.
+- Milestone timeline.
+- Expected delivery information.
+
+Use clear operational timelines.
+
+Do not introduce fake tracking data.
+
+## 14. RESPONSIVE DESIGN
+
+The application must work properly on:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+Desktop is the primary environment for complex business workflows.
+
+On mobile:
+
+- Use collapsible navigation.
+- Avoid horizontal page overflow.
+- Make forms usable.
+- Stack complex layouts.
+- Use sensible table overflow or alternative mobile layouts.
+- Keep important actions accessible.
+
+Test real viewport sizes rather than assuming responsiveness.
+
+## 15. INTERACTION QUALITY
+
+Every visible interaction must work.
+
+Implement or fix:
+
+- Buttons.
+- Dropdowns.
+- Tabs.
+- Dialogs.
+- Filters.
+- Search.
+- Forms.
+- Pagination.
+- Sidebar.
+- Organisation switching.
+- Notifications.
+- Table actions.
+
+Provide feedback for:
+
+- Loading.
+- Success.
+- Failure.
+- Empty states.
+- Validation errors.
+- Destructive actions.
+
+Do not create decorative controls that do nothing.
+
+Do not replace real data with hardcoded demo data.
+
+## 16. VISUAL QA IS MANDATORY
+
+Do not consider the redesign complete merely because the code compiles.
+
+Use the available browser or preview tools to inspect the actual application.
+
+Capture screenshots of:
+
+- Dashboard.
+- Product catalogue.
+- Product details.
+- Trade project details.
+- RFQ creation.
+- Quotation list.
+- Quotation comparison.
+- Purchase Orders.
+- Shipments.
+- Documents.
+- Tariff and origin pages.
+- Compliance pages.
+- Settings.
+
+Test desktop and mobile viewports.
+
+Inspect:
+
+- Spacing.
+- Alignment.
+- Typography.
+- Colours.
+- Component consistency.
+- Overflow.
+- Responsiveness.
+- Loading states.
+- Empty states.
+
+Fix visual issues discovered during inspection.
+
+Do not fabricate screenshots or claim browser testing if it was not performed.
+
+## 17. IMPLEMENTATION ORDER
+
+Do not redesign every page independently.
+
+Use this sequence:
+
+1. Audit current UI.
+2. Establish design tokens.
+3. Configure shadcn/ui properly.
+4. Create shared component conventions.
+5. Redesign application shell.
+6. Redesign dashboard.
+7. Redesign tables and forms.
+8. Redesign Product Master.
+9. Redesign Trade Projects.
+10. Redesign RFQs and quotations.
+11. Redesign quotation comparison.
+12. Redesign Purchase Orders and shipments.
+13. Redesign documents.
+14. Redesign trade intelligence.
+15. Redesign remaining settings and reporting pages.
+16. Perform full visual QA.
+
+Build reusable components before repeating patterns across modules.
+
+## 18. STRICT CODEBASE RULES
+
+This is a UI/UX rescue, not a backend rewrite.
+
+- Preserve Rust API contracts.
+- Preserve database schemas.
+- Preserve Supabase authentication.
+- Preserve existing business logic.
+- Preserve role-based permissions.
+- Preserve tenant isolation.
+- Preserve existing working workflows.
+- Do not introduce another UI framework.
+- Do not install unnecessary dependencies.
+- Do not create giant components.
+- Do not duplicate shared components.
+- Do not replace real API data with mocked values.
+- Do not break existing routes.
+- Do not remove functionality to simplify the design.
+- Do not make every page look like the same generic card grid.
+
+If the current implementation is fundamentally broken, repair it carefully and explain the changes.
+
+## 19. FINAL DELIVERABLES
+
+Create:
+
+`docs/design/ui-audit.md`
+
+`docs/design/design-system.md`
+
+`docs/design/component-guidelines.md`
+
+`docs/design/visual-qa-report.md`
+
+Update CLAUDE.md with the design system rules so future agents maintain the same UI quality.
+
+Provide:
+
+- Files changed.
+- Components added.
+- shadcn components installed.
+- Pages redesigned.
+- Existing functionality preserved.
+- Tests performed.
+- Screenshots inspected.
+- Remaining visual problems.
+
+## 20. DEFINITION OF DONE
+
+The redesign is complete only when:
+
+- The entire application has a coherent design system.
+- Shared navigation and layout are consistent.
+- shadcn/ui is used properly.
+- Tables and forms are polished.
+- Major workflows are visually understandable.
+- No major broken layouts remain.
+- Desktop and mobile layouts work.
+- Existing functionality still works.
+- No fake data has been introduced.
+- Visual QA has been completed.
+- Documentation has been updated.
+
+Do not stop after redesigning the dashboard.
+
+The entire application must feel like one professionally designed B2B SaaS product.
+
+**Prioritise quality over speed. Do not start unrelated feature development during this task.**

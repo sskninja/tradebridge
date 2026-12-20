@@ -70,6 +70,7 @@ async fn protected_multi_tenant_routes_reject_unauthenticated_requests() {
         "/v1/notifications".to_string(),
         "/v1/trade-data/sources".to_string(),
         "/v1/internal/data-admin/imports".to_string(),
+        format!("/v1/organisations/{org_id}/feedback"),
     ];
 
     for path in protected_paths {

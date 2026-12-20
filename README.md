@@ -12,7 +12,7 @@ TradeBridge helps Indian exporters/manufacturers and European importers/sourcing
 
 ## Current Status
 
-**Phases 0–12 Complete** (see [docs/implementation/current-status.md](docs/implementation/current-status.md) and [docs/implementation/phase-12-integration-report.md](docs/implementation/phase-12-integration-report.md)).
+**Phases 0–15 Complete** (see [docs/implementation/current-status.md](docs/implementation/current-status.md) and [docs/implementation/phase-15-beta-launch-report.md](docs/implementation/phase-15-beta-launch-report.md)).
 
 ## Setup & Verification
 
