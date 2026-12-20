@@ -66,6 +66,6 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/v1/organisations/{org_id}/test-records/{test_record_id}",
-            patch(test_records::update_test_record),
+            patch(test_records::update_test_record).delete(test_records::delete_test_record),
         )
 }

@@ -142,3 +142,27 @@ pub async fn update_test_record(
     tx.commit().await?;
     Ok(Json(row))
 }
+
+pub async fn delete_test_record(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path((org_id, test_record_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, AppError> {
+    let pool = require_pool(&state.db)?;
+    let mut tx = begin_authed_tx(pool, &user).await?;
+
+    let deleted = sqlx::query(
+        "delete from public.product_test_records where id = $1 and organisation_id = $2",
+    )
+    .bind(test_record_id)
+    .bind(org_id)
+    .execute(&mut *tx)
+    .await?;
+
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::NotFound("test record not found".into()));
+    }
+
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}

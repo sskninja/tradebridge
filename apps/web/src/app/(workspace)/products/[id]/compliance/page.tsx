@@ -151,6 +151,21 @@ export default function ProductCompliancePage() {
     }
   }
 
+  async function handleDeleteTest(testId: string) {
+    if (!activeOrgId) return;
+    setError(null);
+    try {
+      const token = await getAccessToken();
+      await apiFetch(
+        `/v1/organisations/${activeOrgId}/test-records/${testId}`,
+        { method: "DELETE", accessToken: token }
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to remove test record");
+    }
+  }
+
   const latest = assessments[0] ?? null;
 
   return (
@@ -321,15 +336,24 @@ export default function ProductCompliancePage() {
         {tests.length > 0 && (
           <ul className="divide-y divide-slate-100 text-xs">
             {tests.map((t) => (
-              <li key={t.id} className="flex justify-between py-2">
+              <li key={t.id} className="flex items-center justify-between gap-2 py-2">
                 <span>
                   <strong>{t.test_name}</strong>{" "}
                   {t.test_standard ? `(${t.test_standard})` : ""} ·{" "}
                   {t.testing_laboratory ?? "Lab not specified"}
                 </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5">
-                  {t.test_result ?? t.verification_status}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-slate-100 px-2 py-0.5">
+                    {t.test_result ?? t.verification_status}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTest(t.id)}
+                    className="rounded px-2 py-0.5 text-rose-600 hover:bg-rose-50"
+                  >
+                    Remove
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
