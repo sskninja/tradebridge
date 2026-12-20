@@ -6,5 +6,6 @@ pub mod organisations;
 pub mod origin;
 pub mod products;
 pub mod projects;
+pub mod shipments;
 pub mod tariffs;
 pub mod trade_intelligence;

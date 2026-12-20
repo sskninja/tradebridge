@@ -45,4 +45,5 @@ pub fn router() -> Router<AppState> {
         .merge(crate::modules::compliance::router())
         .merge(crate::modules::documents::router())
         .merge(crate::modules::projects::router())
+        .merge(crate::modules::shipments::router())
 }

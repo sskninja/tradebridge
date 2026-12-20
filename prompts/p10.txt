@@ -1,0 +1,697 @@
+# TRADEBRIDGE — PHASE 10: NOTIFICATIONS, TASKS & WORKFLOW AUTOMATION
+
+You are continuing development of TradeBridge, an India–EU cross-border trade SaaS platform.
+
+Previous phases:
+
+1. Foundation, authentication and application shell.
+2. Organisations and multi-tenant workspace.
+3. Product Master.
+4. Trade Intelligence and Tariff Engine.
+5. Rules of Origin and FTA Eligibility Engine.
+6. Product Compliance and Regulatory Requirements.
+7. Document Management and OCR.
+8. Trade Projects, RFQs, Supplier Quotations and Purchase Orders.
+9. Shipment and Logistics Tracking.
+
+Your task is to implement **Phase 10: Notifications, Tasks & Workflow Automation**.
+
+The objective is to give users one place to see what needs attention and ensure important trade activities are not missed.
+
+Do not rebuild previous modules. Integrate with the existing architecture.
+
+---
+
+## 1. Inspect the existing application
+
+Before implementation:
+
+- Read CLAUDE.md, README and architecture documentation.
+- Inspect existing migrations and database models.
+- Inspect the audit/event infrastructure.
+- Inspect all existing modules and their status models.
+- Inspect any existing notification functionality.
+- Inspect task-like records already implemented.
+- Inspect authentication, organisation membership and permissions.
+- Inspect whether scheduled jobs or background processing already exist.
+- Run existing tests and record failures.
+
+Produce a short implementation plan.
+
+Reuse existing infrastructure wherever possible.
+
+Do not introduce a second notification or task system if one already exists.
+
+## 2. Product objective
+
+Create a central workspace containing:
+
+1. Notifications: information about events that occurred or need attention.
+2. Tasks: actions that a user or organisation needs to complete.
+3. Workflow automation: deterministic rules that create reminders or tasks based on existing business events and dates.
+
+Examples:
+
+- A buyer has not received a supplier quotation.
+- An RFQ response deadline is approaching.
+- A quotation is about to expire.
+- An origin assessment requires supporting evidence.
+- A compliance assessment has outstanding requirements.
+- A document needs review.
+- A Purchase Order is awaiting supplier acknowledgement.
+- A shipment has a reported exception.
+- A shipment's estimated arrival date is approaching.
+
+Keep this useful and predictable.
+
+Do not build a generic no-code automation platform.
+
+## 3. Notifications
+
+Create or extend the notification model.
+
+Suggested fields:
+
+- id
+- organisation_id
+- recipient_user_id
+- notification_type
+- title
+- message
+- severity
+- related_entity_type
+- related_entity_id
+- action_url or internal route reference
+- read_at
+- created_at
+- expires_at
+
+Notification types should be structured enums or follow existing project conventions.
+
+Suggested severity:
+
+- INFO
+- ACTION_REQUIRED
+- WARNING
+- CRITICAL
+
+Notifications should be:
+
+- Organisation-scoped.
+- User-specific where appropriate.
+- Markable as read.
+- Markable as unread.
+- Paginated.
+- Filterable by read state and type.
+- Retained according to a documented policy.
+
+Do not expose private information from another organisation in notification content.
+
+Keep messages concise and actionable.
+
+## 4. Task management
+
+Create or extend a task system.
+
+Suggested fields:
+
+- id
+- organisation_id
+- title
+- description
+- task_type
+- priority
+- status
+- assigned_to
+- created_by
+- due_at
+- related_entity_type
+- related_entity_id
+- created_at
+- updated_at
+- completed_at
+- archived_at
+
+Task statuses:
+
+- OPEN
+- IN_PROGRESS
+- BLOCKED
+- COMPLETED
+- CANCELLED
+
+Priorities:
+
+- LOW
+- NORMAL
+- HIGH
+- URGENT
+
+Support:
+
+- Create task.
+- Assign task to an organisation member.
+- Change assignee.
+- Update priority.
+- Set due date.
+- Add notes where useful.
+- Mark in progress.
+- Mark blocked.
+- Complete task.
+- Reopen task where permitted.
+- Cancel task.
+- View task history.
+
+Enforce organisation membership when assigning tasks.
+
+A user must not assign a task to someone outside the organisation.
+
+## 5. Task and notification relationships
+
+Tasks and notifications serve different purposes.
+
+Do not treat them as interchangeable.
+
+Example:
+
+A quotation is about to expire.
+
+- Create a notification informing the relevant buyer.
+- Create a task only if a real action is needed, such as reviewing or accepting the quotation.
+
+Avoid generating unnecessary duplicate tasks for every notification.
+
+Allow a notification to link to an existing task or business record.
+
+Use existing entity relationships where appropriate.
+
+Avoid an overengineered generic polymorphic relationship framework if the existing architecture has a simpler pattern.
+
+## 6. Event-driven workflow triggers
+
+Integrate with existing business modules.
+
+Create deterministic event handlers or reuse the existing event/outbox architecture.
+
+Support these initial events:
+
+### Organisation
+- Member invited.
+- Invitation accepted.
+- Role changed.
+
+### Trade Projects
+- Project created.
+- Supplier invited.
+- Supplier accepted invitation.
+- Project status changed.
+
+### RFQs
+- RFQ sent.
+- RFQ viewed, if view tracking exists.
+- RFQ response received.
+- RFQ deadline approaching.
+- RFQ expired.
+
+### Quotations
+- Quotation submitted.
+- Quotation revised.
+- Quotation accepted.
+- Quotation rejected.
+- Quotation approaching expiry.
+
+### Purchase Orders
+- PO issued.
+- PO awaiting acknowledgement.
+- PO acknowledged.
+- PO status changed.
+
+### Origin
+- Origin assessment requires review.
+- Origin evidence missing.
+- Origin assessment updated.
+
+### Compliance
+- Compliance assessment requires review.
+- Required evidence missing.
+- Compliance assessment updated.
+
+### Documents
+- Document uploaded.
+- OCR extraction completed.
+- OCR extraction failed.
+- Document requires user review.
+
+### Shipments
+- Shipment created.
+- Shipment dispatched.
+- Estimated arrival approaching.
+- Shipment exception reported.
+- Shipment delivered.
+
+Do not create a separate duplicate event system.
+
+If the application already uses a transactional outbox, extend it.
+
+If it does not, implement the smallest reliable approach compatible with the existing architecture.
+
+Business events should not be lost merely because notification delivery fails.
+
+## 7. Scheduled reminders
+
+Implement scheduled reminder generation for date-based events.
+
+Initial reminders:
+
+- RFQ deadline approaching.
+- Quotation expiring.
+- Purchase Order awaiting acknowledgement.
+- Shipment estimated arrival approaching.
+- Overdue tasks.
+- Unresolved high-severity shipment exceptions.
+- Pending document review.
+
+Requirements:
+
+- Avoid duplicate reminders.
+- Use deterministic reminder keys or unique constraints.
+- Store when a reminder was generated.
+- Support configured reminder windows.
+- Respect relevant business record status.
+- Do not generate reminders for cancelled or completed records.
+- Respect organisation time zones where configured.
+
+Do not assume every organisation uses the same time zone.
+
+Store timestamps consistently in UTC and convert for display.
+
+### Scheduler architecture
+
+Inspect the existing deployment and scheduling capabilities.
+
+Use the simplest reliable implementation.
+
+If a scheduled job system already exists, reuse it.
+
+If not, implement a minimal scheduled worker or an externally invokable scheduled endpoint with secure authentication.
+
+Do not introduce Redis, Kafka, NATS, Kubernetes or a distributed workflow engine.
+
+Document how the scheduler is triggered in local development and production.
+
+Do not claim scheduled reminders work unless the scheduler is actually configured and tested.
+
+## 8. Notification delivery
+
+### Initial implementation
+
+Implement in-app notifications first.
+
+Provide:
+
+- Notification inbox.
+- Unread count.
+- Read/unread actions.
+- Relevant internal navigation.
+- Notification filtering.
+
+### Optional email notifications
+
+Inspect whether an email provider is already configured.
+
+If available, reuse it.
+
+If not, keep email delivery behind a provider interface.
+
+Do not add a paid provider or require email configuration to use in-app notifications.
+
+For email delivery, eventually support:
+
+- Invitation emails.
+- RFQ notifications.
+- Quotation notifications.
+- PO notifications.
+- Important shipment alerts.
+
+Requirements:
+
+- Do not send duplicate emails on event retries.
+- Track delivery status.
+- Handle provider failures.
+- Never expose private business information to unintended recipients.
+- Respect user notification preferences.
+
+Do not implement SMS or WhatsApp in this phase.
+
+## 9. Notification preferences
+
+Provide basic per-user notification preferences.
+
+Users should be able to control:
+
+- Important in-app notifications.
+- Routine in-app notifications.
+- Optional email notifications, if configured.
+- Task assignment notifications.
+- Shipment notifications.
+- Quotation and RFQ notifications.
+
+Do not allow users to disable essential security or account notifications.
+
+Use sensible defaults.
+
+Avoid an overly complicated preference system.
+
+## 10. Workflow automation rules
+
+Implement a small set of built-in deterministic automation rules.
+
+Examples:
+
+### RFQ reminder
+When an RFQ response deadline approaches:
+- Notify the buyer.
+- Notify relevant supplier users where appropriate.
+- Generate a follow-up task for the buyer if no response has arrived.
+
+### Quotation expiry
+When a submitted quotation approaches expiry:
+- Notify the buyer.
+- Create a review task if the quotation remains under consideration.
+
+### Origin evidence
+When an origin assessment requires evidence:
+- Notify the responsible organisation user.
+- Create a task to provide the missing evidence.
+
+### Compliance review
+When a compliance assessment requires human review:
+- Create a review task.
+- Notify the appropriate user.
+
+### Purchase Order acknowledgement
+When an issued PO remains unacknowledged beyond the configured period:
+- Notify the buyer.
+- Notify the supplier's relevant users.
+- Create a follow-up task.
+
+### Shipment exception
+When a shipment exception is reported:
+- Notify relevant buyer and supplier users according to record access.
+- Create an urgent task where appropriate.
+
+### Overdue tasks
+When a task passes its due date and is not completed:
+- Mark it as overdue through derived status or a clear flag.
+- Notify the assignee.
+- Avoid sending the same overdue reminder repeatedly.
+
+All automation must be:
+
+- Deterministic.
+- Auditable.
+- Idempotent.
+- Permission-aware.
+- Configurable where useful.
+
+Do not add arbitrary AI-generated decisions.
+
+## 11. Activity and task history
+
+Reuse existing audit history.
+
+Record important task actions:
+
+- Task created.
+- Task assigned.
+- Assignee changed.
+- Priority changed.
+- Due date changed.
+- Task blocked.
+- Task completed.
+- Task reopened.
+- Task cancelled.
+
+For notifications, record delivery attempts where appropriate.
+
+Do not duplicate the entire business audit history.
+
+## 12. Rust backend
+
+Implement endpoints following existing Axum conventions.
+
+Suggested endpoints:
+
+### Notifications
+- GET /v1/notifications
+- GET /v1/notifications/unread-count
+- POST /v1/notifications/{id}/read
+- POST /v1/notifications/{id}/unread
+- POST /v1/notifications/read-all
+
+### Tasks
+- GET /v1/tasks
+- POST /v1/tasks
+- GET /v1/tasks/{id}
+- PATCH /v1/tasks/{id}
+- POST /v1/tasks/{id}/complete
+- POST /v1/tasks/{id}/reopen
+- POST /v1/tasks/{id}/cancel
+
+### Preferences
+- GET /v1/notification-preferences
+- PATCH /v1/notification-preferences
+
+### Scheduled processing
+- Implement a protected internal job trigger or worker interface if required.
+
+Use the existing API conventions.
+
+Requirements:
+
+- Validate authentication.
+- Validate organisation membership.
+- Validate task assignment permissions.
+- Enforce recipient ownership for notifications.
+- Enforce tenant isolation.
+- Validate status transitions.
+- Use transactions where needed.
+- Ensure event handling is idempotent.
+- Avoid duplicate notifications.
+- Return structured errors.
+- Add pagination and filtering.
+
+Never allow one user to mark another user's private notification as read.
+
+## 13. Frontend
+
+Extend the existing TradeBridge workspace.
+
+Add:
+
+- Notification centre.
+- Task inbox.
+- Task detail or editing interface.
+- Notification preferences.
+
+### Notification centre
+
+Show:
+
+- Unread count.
+- Notification title.
+- Short message.
+- Time.
+- Severity.
+- Related business record.
+- Read/unread state.
+
+Provide:
+
+- Mark as read.
+- Mark as unread.
+- Mark all as read.
+- Filter by category.
+- Navigate to the related record.
+
+### Task inbox
+
+Show:
+
+- Task title.
+- Description.
+- Priority.
+- Status.
+- Assignee.
+- Due date.
+- Related record.
+- Overdue indicator.
+
+Provide filters:
+
+- Assigned to me.
+- Created by me.
+- All organisation tasks, subject to permissions.
+- Open.
+- In progress.
+- Blocked.
+- Completed.
+- Overdue.
+
+Allow authorised users to create and assign tasks.
+
+### Dashboard integration
+
+Add a compact dashboard section containing:
+
+- My open tasks.
+- Overdue tasks.
+- Unread notifications.
+- Upcoming deadlines.
+- Important shipment exceptions.
+
+Do not create another dashboard.
+
+Keep the UI clean and focused on actions.
+
+## 14. Security and tenant isolation
+
+Critical requirements:
+
+- Users can only see their own private notifications.
+- Organisation tasks are visible according to role and task permissions.
+- Only organisation members can be assigned tasks.
+- Users cannot access another organisation's notification or task by changing an ID.
+- Cross-organisation events must be routed only to authorised recipients.
+- Supplier users must not receive another supplier's quotation information.
+- Notification messages must not expose private documents or business information.
+- Internal scheduler endpoints must be protected.
+- Email delivery must validate intended recipients.
+
+Enforce these rules in the backend and database.
+
+Do not rely solely on frontend visibility.
+
+## 15. Testing
+
+Add tests covering:
+
+### Notifications
+- Event generates correct notification.
+- User can mark notification read/unread.
+- User cannot access another user's notification.
+- Unread count is correct.
+- Event retries do not create duplicates.
+
+### Tasks
+- Task creation.
+- Task assignment.
+- Invalid assignee rejected.
+- Status transitions.
+- Completion and reopening.
+- Overdue detection.
+- Cross-organisation access denied.
+
+### Automation
+- RFQ reminder generation.
+- Quotation expiry reminder.
+- PO acknowledgement reminder.
+- Origin evidence reminder.
+- Compliance review reminder.
+- Shipment exception notification.
+- Duplicate reminder prevention.
+- Cancelled/completed records do not generate irrelevant reminders.
+
+### Scheduler
+- Protected invocation.
+- Correct time-window handling.
+- Idempotent repeated runs.
+- Failed processing can be retried.
+
+### Regression
+- Existing trade project tests pass.
+- Existing quotation tests pass.
+- Existing shipment tests pass.
+- Existing document tests pass.
+- Existing organisation security tests pass.
+
+## 16. Documentation
+
+Update:
+
+- README.
+- CLAUDE.md where necessary.
+- Architecture documentation.
+- Database documentation.
+- API documentation.
+- Scheduler setup instructions.
+- Notification preferences documentation.
+- Event and automation rules documentation.
+
+Explain which reminders work automatically and which require an external scheduler configuration.
+
+## 17. Strict anti-bloat rules
+
+Do not introduce:
+
+- Redis.
+- Kafka.
+- NATS.
+- Qdrant.
+- Vector databases.
+- LangChain.
+- LlamaIndex.
+- Kubernetes.
+- Microservices.
+- A no-code workflow builder.
+- A second event system.
+- A second task system.
+- A second authentication system.
+- Unnecessary email providers.
+- SMS or WhatsApp integrations.
+
+Do not refactor unrelated modules.
+
+Do not create notifications for every minor database change.
+
+Prioritise useful, actionable events.
+
+## 18. Completion requirements
+
+Before declaring Phase 10 complete:
+
+1. Run all existing tests.
+2. Run all new tests.
+3. Run frontend lint and type checks.
+4. Run Rust formatting and checks.
+5. Validate migrations.
+6. Test notification generation from real business events.
+7. Test task assignment and completion.
+8. Test scheduled reminder generation.
+9. Verify duplicate prevention.
+10. Verify notification preferences.
+11. Verify organisation and user isolation.
+12. Verify previous modules still work.
+
+Do not mark scheduler or email functionality complete unless actually configured and tested.
+
+Provide a final implementation report containing:
+
+- Features implemented.
+- Database migrations.
+- API endpoints.
+- Frontend pages.
+- Event integrations.
+- Automation rules.
+- Scheduler implementation and status.
+- Email integration status.
+- Security and permissions.
+- Tests and results.
+- Known limitations.
+- Exact local testing instructions.
+
+## STOP AFTER PHASE 10
+
+Do not start analytics, billing, AI features or additional modules.
+
+Wait for approval before proceeding to Phase 11.

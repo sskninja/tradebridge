@@ -12,6 +12,7 @@ import {
   Package,
   Plus,
   Settings,
+  Truck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: "/products", label: "Products", icon: Package },
   { href: "/trade-intelligence", label: "Trade Intelligence", icon: Globe },
   { href: "/projects", label: "Trade Projects", icon: Briefcase },
+  { href: "/shipments", label: "Shipments", icon: Truck },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/suppliers", label: "Suppliers", icon: Building2 },
   { href: "/settings", label: "Settings", icon: Settings },
