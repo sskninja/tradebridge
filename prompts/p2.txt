@@ -1,0 +1,507 @@
+# TRADEBRIDGE — PROMPT 3: PHASE 2 — ORGANISATIONS & MULTI-TENANT WORKSPACE
+
+You are continuing development of TradeBridge, an India–EU Cross-Border Trade Workspace.
+
+The master specification and Phase 1 implementation are the source of truth.
+
+Your task is to implement a secure organisation and multi-tenant workspace system.
+
+Do not implement products, suppliers, tariffs, compliance, OCR, AI, shipments or trade-document workflows in this phase.
+
+## 1. First inspect the existing project
+
+Before changing anything:
+
+1. Read `CLAUDE.md`.
+2. Read the README.
+3. Inspect the existing frontend and Rust backend.
+4. Inspect all existing database migrations.
+5. Review the Supabase authentication implementation.
+6. Review JWT verification and database security.
+7. Run existing tests and record the baseline.
+
+Do not rewrite working Phase 1 code.
+
+Preserve the existing architecture and conventions.
+
+If Phase 1 has security problems, identify them before extending the system. Do not build multi-tenancy on top of an insecure database access model.
+
+## 2. Phase objective
+
+Implement a working organisation workspace where:
+
+- A user can create an organisation.
+- A user can belong to multiple organisations.
+- A user can switch between organisations.
+- An organisation has multiple members.
+- Organisation owners can manage members.
+- Organisation data is isolated.
+- Each organisation has its own workspace and settings.
+- Users can accept invitations to join organisations.
+
+The system must support both Indian exporters and European importers.
+
+Do not hardcode the organisation to India, Germany or any particular country.
+
+## 3. Database schema
+
+Use Supabase PostgreSQL.
+
+Create migrations in the existing authoritative migration directory.
+
+### organisations
+
+Fields:
+
+- id UUID primary key.
+- name TEXT NOT NULL.
+- slug TEXT NOT NULL UNIQUE.
+- legal_name TEXT nullable.
+- organisation_type TEXT NOT NULL.
+- country_code CHAR(2) NOT NULL.
+- business_email TEXT nullable.
+- website TEXT nullable.
+- created_by UUID NOT NULL.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Allowed organisation types:
+
+- EXPORTER
+- IMPORTER
+- MANUFACTURER
+- TRADING_COMPANY
+- LOGISTICS_PROVIDER
+- OTHER
+
+Use a database constraint for allowed values.
+
+Country codes must be valid ISO 3166-1 alpha-2 codes. Use a small maintained country reference dataset or another reliable validation approach; do not hardcode only India and EU countries.
+
+### organisation_members
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- user_id UUID NOT NULL.
+- role TEXT NOT NULL.
+- status TEXT NOT NULL.
+- joined_at TIMESTAMPTZ.
+- created_at TIMESTAMPTZ.
+
+Roles:
+
+- OWNER
+- ADMIN
+- MEMBER
+- VIEWER
+
+Statuses:
+
+- ACTIVE
+- SUSPENDED
+
+Constraints:
+
+- Unique organisation_id + user_id.
+- Foreign keys.
+- Appropriate indexes.
+- An organisation must always retain at least one active OWNER.
+
+Implement the last rule safely, including concurrent owner-removal scenarios. Do not rely only on frontend validation.
+
+### organisation_invitations
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- email TEXT NOT NULL.
+- role TEXT NOT NULL.
+- token_hash TEXT NOT NULL UNIQUE.
+- invited_by UUID NOT NULL.
+- expires_at TIMESTAMPTZ NOT NULL.
+- accepted_at TIMESTAMPTZ nullable.
+- revoked_at TIMESTAMPTZ nullable.
+- created_at TIMESTAMPTZ.
+
+Invitation requirements:
+
+- Store only a cryptographic hash of the invitation token.
+- Never store raw invitation tokens.
+- Tokens must be generated securely.
+- Invitations must expire.
+- Invitations can be revoked.
+- An invitation can only be accepted once.
+- Prevent multiple active invitations for the same organisation and email where appropriate.
+- Prevent inviting an existing active member unnecessarily.
+
+## 4. Organisation access control
+
+Implement clear role permissions.
+
+| Action | Owner | Admin | Member | Viewer |
+|---|---|---|---|---|
+| View workspace | Yes | Yes | Yes | Yes |
+| Edit organisation details | Yes | Yes | No | No |
+| Invite members | Yes | Yes | No | No |
+| Change member roles | Yes | Limited | No | No |
+| Remove members | Yes | Limited | No | No |
+| Delete organisation | Yes | No | No | No |
+
+Additional restrictions:
+
+- Admins cannot promote themselves to OWNER.
+- Admins cannot remove or demote an OWNER.
+- An organisation must always have at least one OWNER.
+- Only an OWNER can transfer ownership.
+- A user cannot remove the last active OWNER.
+- An owner cannot accidentally lock the organisation out of administration.
+
+Enforce permissions on the backend and database layer where appropriate. Hiding buttons in the frontend is not access control.
+
+## 5. Secure multi-tenant database policies
+
+This is one of the most important parts.
+
+Enable RLS on all organisation-related tables.
+
+A user may access organisation data only if they are an active member of that organisation.
+
+Implement policies for:
+
+- Organisations.
+- Organisation members.
+- Organisation invitations.
+
+Avoid recursive RLS policies.
+
+Use carefully designed security-definer helper functions only if necessary.
+
+For every security-definer function:
+
+- Set a safe search path.
+- Restrict execution permissions.
+- Avoid exposing unnecessary database capabilities.
+- Validate the caller's identity and organisation membership.
+
+If the Rust backend uses a privileged connection, ensure user-scoped operations run with a verified user context and transaction-scoped RLS enforcement. Do not assume that RLS applies to privileged database roles.
+
+Test cross-tenant access explicitly.
+
+A user from Organisation A must never read, update or delete Organisation B's data.
+
+## 6. Rust API endpoints
+
+Use the existing Axum backend.
+
+Implement the following endpoints.
+
+### Organisations
+
+`POST /v1/organisations`
+
+Create an organisation.
+
+The authenticated user becomes its OWNER.
+
+`GET /v1/organisations`
+
+List organisations the authenticated user belongs to.
+
+`GET /v1/organisations/{organisation_id}`
+
+Retrieve organisation details if the user is an active member.
+
+`PATCH /v1/organisations/{organisation_id}`
+
+Update organisation details. OWNER and ADMIN only.
+
+`DELETE /v1/organisations/{organisation_id}`
+
+Delete an organisation only if the caller is an OWNER.
+
+Use safe deletion semantics. If the organisation already has business data, do not silently cascade-delete it. Prefer an explicit archival/deactivation design when appropriate.
+
+### Members
+
+`GET /v1/organisations/{organisation_id}/members`
+
+List members.
+
+`PATCH /v1/organisations/{organisation_id}/members/{member_id}`
+
+Update an eligible member's role.
+
+`DELETE /v1/organisations/{organisation_id}/members/{member_id}`
+
+Remove an eligible member.
+
+`POST /v1/organisations/{organisation_id}/leave`
+
+Allow a member to leave an organisation, subject to the last-owner rule.
+
+### Invitations
+
+`POST /v1/organisations/{organisation_id}/invitations`
+
+Create an invitation.
+
+`GET /v1/organisations/{organisation_id}/invitations`
+
+List pending invitations.
+
+`POST /v1/invitations/accept`
+
+Accept an invitation using its token.
+
+`POST /v1/organisations/{organisation_id}/invitations/{invitation_id}/revoke`
+
+Revoke an invitation.
+
+Implement transaction-safe behaviour for membership creation and invitation acceptance.
+
+Use consistent response structures and proper HTTP status codes.
+
+Do not expose token hashes in API responses.
+
+## 7. Invitation delivery
+
+Do not build a notification platform.
+
+Implement a minimal invitation delivery interface.
+
+For local development:
+
+- Allow invitation links to be inspected through a development-only mechanism.
+- Never log invitation tokens in production.
+- Do not expose development invitation functionality in production.
+
+For email delivery:
+
+- Define a small replaceable interface.
+- Do not add a large email framework.
+- Do not introduce a paid email service dependency yet.
+- Document how a provider can be integrated later.
+
+## 8. Frontend implementation
+
+Build the organisation experience using the existing Next.js architecture.
+
+### A. First-time onboarding
+
+After sign-up, users without an organisation should see an onboarding screen.
+
+Provide two options:
+
+- Create an organisation.
+- Accept an invitation.
+
+### B. Create organisation
+
+Fields:
+
+- Organisation name.
+- Legal name (optional).
+- Organisation type.
+- Country.
+- Business email (optional).
+- Website (optional).
+
+Validation should be clear and user-friendly.
+
+Do not ask for unnecessary company information.
+
+### C. Organisation switcher
+
+Add an organisation switcher to the application sidebar or header.
+
+It should:
+
+- Show the current organisation.
+- List organisations the user belongs to.
+- Allow switching between them.
+- Provide a create-organisation action.
+
+Persist the selected organisation appropriately.
+
+Do not treat a client-side selected organisation ID as proof of access. Every backend request must verify membership.
+
+### D. Organisation settings
+
+Create a basic settings area:
+
+- General details.
+- Country and organisation type.
+- Member management.
+- Pending invitations.
+
+### E. Member management
+
+Display:
+
+- Member name.
+- Email.
+- Role.
+- Membership status.
+- Join date.
+
+Provide role editing and removal actions according to permissions.
+
+### F. Invitation flow
+
+Implement:
+
+- Invite by email.
+- Select role.
+- Display pending invitations.
+- Revoke invitation.
+- Invitation acceptance page.
+
+Show clear errors for expired, revoked, invalid or already-used invitations.
+
+### G. User experience
+
+The interface must remain simple and professional.
+
+Avoid unnecessary modals and complicated settings.
+
+Use confirmation dialogs for destructive actions.
+
+Provide empty, loading, success and error states.
+
+## 9. Audit events
+
+Add a minimal audit_events table for organisation administration.
+
+Capture:
+
+- Organisation created.
+- Organisation updated.
+- Member invited.
+- Invitation accepted.
+- Invitation revoked.
+- Member role changed.
+- Member removed.
+- Ownership transferred.
+
+Include:
+
+- id.
+- organisation_id.
+- actor_user_id.
+- event_type.
+- target_user_id nullable.
+- metadata JSONB.
+- created_at.
+
+Do not store secrets, invitation tokens or unnecessary personal information in metadata.
+
+Audit events must not be editable by ordinary users.
+
+## 10. Testing requirements
+
+Test the following scenarios.
+
+### Organisation creation
+- User creates an organisation.
+- Creator automatically becomes OWNER.
+- Invalid organisation type is rejected.
+- Invalid country code is rejected.
+- Duplicate slug is handled safely.
+
+### Membership
+- User can belong to multiple organisations.
+- User can list only their own organisations.
+- Member cannot access unrelated organisation details.
+- Viewer cannot update organisation settings.
+- Member cannot invite other members.
+
+### Ownership
+- Last OWNER cannot leave.
+- Last OWNER cannot be removed.
+- Last OWNER cannot be demoted.
+- Ownership transfer is atomic.
+- Concurrent owner-removal operations cannot leave zero active owners.
+
+### Invitations
+- Valid invitation is accepted.
+- Expired invitation is rejected.
+- Revoked invitation is rejected.
+- Reused invitation is rejected.
+- Token hash is stored instead of raw token.
+- Invitation cannot grant access to the wrong organisation.
+- Acceptance is safe under concurrent requests.
+
+### Tenant isolation
+Create two organisations and users.
+
+Verify that a user from Organisation A cannot:
+
+- Read Organisation B.
+- Modify Organisation B.
+- List Organisation B's members.
+- Read Organisation B's invitations.
+- Revoke Organisation B's invitations.
+
+Test these at API and database/RLS levels.
+
+## 11. Anti-bloat requirements
+
+Do not introduce:
+
+- Redis.
+- Kafka.
+- NATS.
+- Microservices.
+- A custom workflow engine.
+- A permissions framework.
+- A separate organisation service.
+- A second database.
+- Multiple authentication providers.
+- Unnecessary state-management libraries.
+- Unnecessary UI libraries.
+
+Use the existing database, Rust API and frontend.
+
+Keep the implementation modular but straightforward.
+
+Do not create generic abstractions for functionality used only once.
+
+## 12. Definition of done
+
+Phase 2 is complete when:
+
+1. A user can create an organisation.
+2. The creator becomes OWNER automatically.
+3. A user can belong to multiple organisations.
+4. The organisation switcher works.
+5. Members can be invited and accept invitations.
+6. Roles and permissions are enforced.
+7. Ownership protections work.
+8. Cross-organisation access is blocked.
+9. RLS policies are tested.
+10. Audit events are recorded.
+11. Frontend production build passes.
+12. Rust tests pass.
+13. Database migrations apply successfully.
+
+## 13. Final report
+
+After implementation, provide:
+
+- Summary of functionality.
+- Database schema and migration list.
+- API endpoint list.
+- Organisation permission matrix.
+- RLS policies and security model.
+- Invitation token security implementation.
+- Tests executed and results.
+- Dependencies added and justification.
+- Remaining limitations.
+- Instructions to run and verify the functionality.
+
+Do not begin Phase 3.
+
+Stop after Phase 2 and wait for my review.

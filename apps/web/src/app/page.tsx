@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { ArrowRight, FileCheck, Globe, ShieldCheck } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-16">
-      <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700">
-        <Globe className="h-3.5 w-3.5 text-slate-600" />
-        India–EU Cross-Border Trade Workspace
+      <div className="mb-4 flex items-center justify-between">
+        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700">
+          <Globe className="h-3.5 w-3.5 text-slate-600" />
+          India–EU Cross-Border Trade Workspace
+        </div>
+        <ThemeToggle />
       </div>
 
       <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
