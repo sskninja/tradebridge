@@ -2,7 +2,6 @@ use axum::{extract::State, routing::post, Json, Router};
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
-use uuid::Uuid;
 
 use crate::{
     auth::AuthUser,

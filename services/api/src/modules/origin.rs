@@ -14,7 +14,7 @@ use crate::{
     AppState,
 };
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct OriginAssessmentInput {
     pub product_id: Uuid,
     pub hs_heading: String,
