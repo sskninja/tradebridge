@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
   Briefcase,
   Building2,
+  CheckSquare,
   FileText,
   Globe,
   LayoutDashboard,
@@ -24,6 +26,8 @@ const NAV_ITEMS = [
   { href: "/trade-intelligence", label: "Trade Intelligence", icon: Globe },
   { href: "/projects", label: "Trade Projects", icon: Briefcase },
   { href: "/shipments", label: "Shipments", icon: Truck },
+  { href: "/tasks", label: "Tasks", icon: CheckSquare },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/suppliers", label: "Suppliers", icon: Building2 },
   { href: "/settings", label: "Settings", icon: Settings },

@@ -1,0 +1,459 @@
+# TRADEBRIDGE — PHASE 12: END-TO-END PRODUCT INTEGRATION & WORKFLOW VALIDATION
+
+You are working on TradeBridge, an India–EU cross-border trade SaaS platform.
+
+Your task is to integrate the existing modules into one cohesive, production-quality application.
+
+This is an integration phase, NOT an opportunity to rebuild the entire application or introduce unnecessary features.
+
+## 1. FIRST: AUDIT THE EXISTING IMPLEMENTATION
+
+Before changing code:
+
+1. Inspect the complete repository structure.
+2. Read CLAUDE.md, README.md and architecture documentation.
+3. Inspect the existing database migrations and schema.
+4. Inspect all frontend routes, components and API integrations.
+5. Inspect the Rust backend modules, services, routes and permissions.
+6. Identify which previous phases are genuinely implemented and functional.
+7. Identify incomplete modules, duplicated logic, inconsistent data models and broken integrations.
+
+Create:
+
+`docs/implementation/phase-12-integration-audit.md`
+
+Include:
+
+- Implemented functionality.
+- Partially implemented functionality.
+- Missing functionality.
+- Broken or inconsistent integrations.
+- Security concerns.
+- Database inconsistencies.
+- Recommended integration sequence.
+
+Do not assume that a previous phase was completed merely because documentation says it was.
+
+Do not replace working implementations.
+
+## 2. THE COMPLETE TRADEBRIDGE USER JOURNEY
+
+The application should support the following cohesive workflow.
+
+### Workflow A: European buyer sourcing from India
+
+1. Buyer registers and creates an organisation.
+2. Buyer creates or selects a product.
+3. Buyer enters product specifications, materials, manufacturing requirements and quantities.
+4. Buyer creates a trade project.
+5. Buyer creates a Request for Quotation (RFQ).
+6. Buyer invites Indian suppliers to participate.
+7. Suppliers receive and respond to the RFQ.
+8. Suppliers submit quotations.
+9. Buyer compares supplier quotations.
+10. Buyer reviews estimated landed costs and applicable tariff information.
+11. Buyer reviews preliminary rules-of-origin eligibility.
+12. Buyer reviews relevant compliance requirements.
+13. Buyer selects a supplier.
+14. Buyer creates a Purchase Order.
+15. Supplier acknowledges the Purchase Order.
+16. Shipment is created and tracked.
+17. Documents, milestones, tasks and notifications remain connected to the trade project.
+18. Buyer can review the complete transaction history.
+
+### Workflow B: Indian exporter managing European customers
+
+1. Exporter creates an organisation.
+2. Exporter creates its product catalogue.
+3. Exporter maintains product specifications, materials and supporting documents.
+4. Exporter receives buyer RFQs.
+5. Exporter prepares and submits quotations.
+6. Exporter reviews its product's preliminary origin and compliance readiness.
+7. Exporter manages accepted Purchase Orders.
+8. Exporter tracks shipment milestones and supporting documents.
+9. Exporter manages buyer communication and outstanding tasks.
+
+Both workflows must use the same underlying application and data model.
+
+Do not create separate applications for buyers and suppliers.
+
+## 3. CONNECT THE EXISTING MODULES
+
+Audit and integrate the following modules:
+
+- Authentication and user profiles.
+- Organisations and memberships.
+- Organisation switching and invitations.
+- Product Master.
+- Product specifications and materials.
+- Product classifications.
+- Tariff intelligence.
+- Landed-cost calculator.
+- Rules-of-origin assessments.
+- Product compliance.
+- Document management and OCR.
+- Trade projects.
+- RFQs.
+- Supplier quotations.
+- Quote comparison.
+- Purchase Orders.
+- Shipment tracking.
+- Notifications.
+- Tasks.
+- Analytics and reports.
+
+For every module, verify:
+
+- Correct database relationships.
+- Correct organisation ownership.
+- Correct permissions.
+- Correct API contracts.
+- Correct frontend data flow.
+- Correct loading and error states.
+- Correct audit history.
+
+Avoid duplicate implementations of functionality already available elsewhere.
+
+## 4. CREATE A COHESIVE TRADE PROJECT WORKSPACE
+
+A trade project should act as the central workspace for an entire trading transaction.
+
+A user should be able to open one project and see:
+
+- Project overview.
+- Buyer and supplier information.
+- Products involved.
+- RFQs and quotations.
+- Quote comparison.
+- Landed-cost estimates.
+- Tariff and origin assessments.
+- Compliance readiness.
+- Purchase Orders.
+- Documents.
+- Shipment status.
+- Outstanding tasks.
+- Notifications.
+- Activity history.
+
+Use the existing data models wherever possible.
+
+Do not duplicate product, quotation, shipment or document records simply to display them inside the project.
+
+Create a clear project navigation structure with readable sections and meaningful statuses.
+
+## 5. VERIFY DATA FLOW BETWEEN MODULES
+
+Implement or repair the relationships between the modules.
+
+Examples:
+
+### Product → RFQ
+
+A buyer should be able to select an existing product when creating an RFQ.
+
+Product specifications should be available to the supplier.
+
+### RFQ → Quotation
+
+Supplier quotations must reference the correct RFQ, supplier organisation and products.
+
+### Quotation → Comparison
+
+Comparison must use consistent currencies, units, quantities and commercial terms.
+
+Do not silently compare incompatible values.
+
+### Quotation → Landed Cost
+
+The buyer should be able to evaluate a quotation using the existing landed-cost engine.
+
+Use actual product classifications, origin information, destination country, tariff data and explicit assumptions.
+
+### Product → Origin Assessment
+
+The existing origin engine should consume the product's materials, manufacturing information and supporting evidence.
+
+### Product → Compliance
+
+The compliance module should use the existing product details and applicable regulatory requirements.
+
+### Accepted Quotation → Purchase Order
+
+Generate a Purchase Order from the accepted quotation.
+
+Preserve the agreed commercial terms as a snapshot.
+
+### Purchase Order → Shipment
+
+A shipment must reference the correct Purchase Order and shipment items.
+
+Support partial shipments if the existing architecture permits them.
+
+### Documents → Entire Workflow
+
+A document should be reusable across relevant products, projects, quotations, origin assessments, compliance assessments, Purchase Orders and shipments.
+
+Do not create multiple copies of the same uploaded file.
+
+## 6. IMPROVE USER EXPERIENCE
+
+The application must feel like one coherent product.
+
+Review the complete navigation structure.
+
+Suggested primary navigation:
+
+- Dashboard
+- Trade Projects
+- Products
+- Suppliers / Buyers
+- Quotations
+- Purchase Orders
+- Shipments
+- Documents
+- Trade Intelligence
+- Tasks
+- Reports
+- Settings
+
+Adapt this to the existing architecture rather than blindly adding every item.
+
+Requirements:
+
+- Consistent design language.
+- Clear page hierarchy.
+- Readable tables.
+- Search and filtering.
+- Useful empty states.
+- Helpful validation messages.
+- Clear status indicators.
+- Consistent buttons and forms.
+- Responsive layouts.
+- No unnecessary dashboard widgets.
+- No duplicate navigation entries.
+
+Users should understand what to do next without needing a tutorial.
+
+## 7. CREATE A USEFUL DASHBOARD
+
+The dashboard should show information that helps users act.
+
+Depending on organisation role, display:
+
+- Active trade projects.
+- Pending RFQs.
+- Quotations awaiting review.
+- Accepted quotations.
+- Open Purchase Orders.
+- Shipments in transit.
+- Outstanding tasks.
+- Documents requiring attention.
+- Origin or compliance assessments requiring review.
+
+Do not display fabricated numbers or placeholder analytics as real business information.
+
+If the organisation has no data, show meaningful onboarding guidance.
+
+## 8. CONSISTENT STATUS AND WORKFLOW MANAGEMENT
+
+Audit statuses across modules.
+
+Examples:
+
+RFQ:
+- Draft
+- Open
+- Closed
+- Cancelled
+
+Quotation:
+- Draft
+- Submitted
+- Under Review
+- Accepted
+- Rejected
+- Withdrawn
+
+Purchase Order:
+- Draft
+- Issued
+- Acknowledged
+- In Production
+- Partially Shipped
+- Shipped
+- Completed
+- Cancelled
+
+Shipment:
+- Planned
+- Ready for Dispatch
+- Dispatched
+- In Transit
+- Customs Processing
+- Delivered
+- Exception
+
+Use existing status definitions if they already exist and are correct.
+
+Do not introduce conflicting status systems.
+
+Validate permitted state transitions on the backend, not just in the frontend.
+
+## 9. SECURITY AND MULTI-TENANT VALIDATION
+
+This is critical.
+
+Test the complete application with at least two separate organisations.
+
+Verify:
+
+- Buyers cannot access unrelated organisations' private records.
+- Suppliers cannot modify another supplier's quotations.
+- Buyers cannot modify supplier-submitted quotation details.
+- Only authorised users can issue or modify Purchase Orders.
+- Invitations cannot be reused improperly.
+- Private documents cannot be accessed through public URLs.
+- Organisation switching does not leak cached data.
+- Every sensitive operation checks organisation membership and permissions.
+
+Review the existing Supabase RLS policies and Rust API authorisation.
+
+Remember that privileged database connections may bypass RLS.
+
+Do not assume RLS alone secures backend queries.
+
+Fix any cross-tenant access vulnerabilities discovered.
+
+## 10. AUTOMATED END-TO-END TESTING
+
+Create realistic test scenarios covering the complete lifecycle.
+
+At minimum:
+
+### Test 1: Buyer workflow
+
+- Register buyer.
+- Create organisation.
+- Create product.
+- Create project.
+- Create RFQ.
+- Invite supplier.
+- Receive quotation.
+- Compare quotation.
+- Generate landed-cost estimate.
+- Review origin and compliance assessments.
+- Accept quotation.
+- Generate Purchase Order.
+- Create shipment.
+- Update milestones.
+- Verify project dashboard.
+
+### Test 2: Supplier workflow
+
+- Register supplier.
+- Create organisation.
+- Complete product information.
+- Receive RFQ.
+- Submit quotation.
+- Update quotation where permitted.
+- View accepted Purchase Order.
+- Update shipment information where permitted.
+
+### Test 3: Multi-tenant security
+
+- Create two buyers and two suppliers.
+- Attempt unauthorised cross-organisation access.
+- Verify every request is correctly rejected.
+
+### Test 4: Data integrity
+
+- Test deleted or archived products referenced by existing transactions.
+- Test repeated quotation submissions.
+- Test duplicate shipment milestone events.
+- Test concurrent updates.
+- Test failed transactions.
+- Test currency and decimal precision.
+
+Use the testing framework already present in the repository.
+
+Do not introduce a new testing framework without a compelling reason.
+
+## 11. PERFORMANCE AND CODE QUALITY
+
+- Remove duplicated business logic.
+- Avoid unnecessary API requests.
+- Prevent N+1 database queries.
+- Add pagination to large lists.
+- Add indexes only where justified by query patterns.
+- Avoid fetching entire documents or datasets unnecessarily.
+- Keep Rust modules small and understandable.
+- Avoid giant frontend components.
+- Avoid introducing global state libraries without need.
+- Reuse existing shared components and API clients.
+- Keep migrations backward-compatible where practical.
+
+Do not introduce Redis, Kafka, microservices, Kubernetes or another database for this phase.
+
+## 12. DOCUMENTATION
+
+Update:
+
+- README.md
+- CLAUDE.md
+- docs/architecture/
+- docs/implementation/
+
+Create:
+
+`docs/implementation/phase-12-integration-report.md`
+
+Include:
+
+1. What was integrated.
+2. What was repaired.
+3. What remains incomplete.
+4. End-to-end workflow results.
+5. Security test results.
+6. Database changes.
+7. API changes.
+8. Frontend changes.
+9. Known limitations.
+10. Recommended next steps.
+
+## 13. STRICT EXECUTION RULES
+
+- Inspect before modifying.
+- Preserve working code.
+- Do not rebuild completed modules.
+- Do not create duplicate tables or services.
+- Do not invent tariff, origin or compliance information.
+- Do not hardcode demo data into production dashboards.
+- Do not bypass backend permission checks.
+- Do not silently change existing API contracts.
+- Do not add billing, subscriptions, payment gateways or pricing logic.
+- Do not add AI features in this phase.
+- Do not introduce unnecessary dependencies.
+- Keep the implementation focused.
+
+If a critical dependency is missing, document it rather than building an unsafe workaround.
+
+## 14. DEFINITION OF DONE
+
+Phase 12 is complete only when:
+
+- The buyer workflow works end to end.
+- The supplier workflow works end to end.
+- All existing modules are connected through consistent data relationships.
+- Trade projects provide a central view of transactions.
+- Purchase Orders correctly originate from accepted quotations.
+- Shipments correctly reference Purchase Orders.
+- Existing tariff, origin and compliance engines are reused.
+- Documents are reusable across the workflow.
+- Multi-tenant security tests pass.
+- Backend and frontend tests pass.
+- No critical build errors remain.
+- Documentation reflects the actual implementation.
+
+At completion, provide a concise but detailed report showing completed work, test results, unresolved issues and exact commands to run the application.
+
+**STOP after Phase 12. Do not start Phase 13 until explicitly instructed.**

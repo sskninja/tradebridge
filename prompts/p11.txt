@@ -1,0 +1,637 @@
+# TRADEBRIDGE — PHASE 11: TRADE ANALYTICS, REPORTING & BUSINESS INTELLIGENCE
+
+You are continuing development of TradeBridge, an India–EU cross-border trade SaaS platform.
+
+Previous phases:
+
+1. Foundation, authentication and application shell.
+2. Organisations and multi-tenant workspace.
+3. Product Master.
+4. Trade Intelligence and Tariff Engine.
+5. Rules of Origin and FTA Eligibility Engine.
+6. Product Compliance and Regulatory Requirements.
+7. Document Management and OCR.
+8. Trade Projects, RFQs, Supplier Quotations and Purchase Orders.
+9. Shipment and Logistics Tracking.
+10. Notifications, Tasks and Workflow Automation.
+
+Your task is to implement **Phase 11: Trade Analytics, Reporting & Business Intelligence**.
+
+The objective is to help businesses understand their trade operations through reliable metrics, useful reports and exportable data.
+
+Do not rebuild previous modules.
+
+---
+
+## 1. Inspect the existing application
+
+Before implementation:
+
+- Read CLAUDE.md, README and architecture documentation.
+- Inspect all existing database migrations.
+- Inspect trade projects, RFQs and quotations.
+- Inspect Purchase Orders and shipment records.
+- Inspect tariff and landed-cost calculations.
+- Inspect origin and compliance assessments.
+- Inspect tasks, notifications and audit history.
+- Inspect existing dashboard components.
+- Inspect existing export functionality.
+- Run all existing tests and record failures.
+
+Identify which data is already available.
+
+Create a short implementation plan before coding.
+
+Do not create duplicate business records or duplicate calculations.
+
+## 2. Product objective
+
+Build a practical analytics workspace for importers, exporters and sourcing companies.
+
+Users should be able to understand:
+
+- How much sourcing activity is taking place.
+- How many RFQs are active.
+- How suppliers are responding.
+- Which quotations are competitive.
+- How much purchasing activity is underway.
+- Which shipments are delayed or delivered.
+- Which documents and compliance requirements are outstanding.
+- What tariff and landed-cost information is available.
+- Where business processes are getting stuck.
+
+Analytics must help users make decisions.
+
+Do not build a complicated enterprise BI platform.
+
+## 3. Analytics dashboard
+
+Extend the existing TradeBridge dashboard.
+
+Create a clean overview containing the following sections.
+
+### Trade activity
+
+Display:
+
+- Active trade projects.
+- Open RFQs.
+- Quotations received.
+- Purchase Orders issued.
+- Active shipments.
+- Completed shipments.
+
+### Commercial overview
+
+Display, where actual data is available:
+
+- Total value of submitted quotations.
+- Total value of accepted quotations.
+- Total value of issued Purchase Orders.
+- Average quotation value.
+- Average time to receive a supplier quotation.
+- Average time from RFQ creation to PO issuance.
+
+Clearly define the calculation period and inclusion criteria.
+
+Do not combine different currencies into a single monetary total without a verified conversion mechanism.
+
+### Shipment overview
+
+Display:
+
+- Shipments in transit.
+- Shipments delivered.
+- Open shipment exceptions.
+- Potentially delayed shipments.
+- Average recorded delivery duration.
+
+Distinguish actual delays from calculated warnings based on estimated dates.
+
+### Outstanding actions
+
+Display:
+
+- Overdue tasks.
+- Pending document reviews.
+- Origin assessments requiring review.
+- Compliance assessments requiring review.
+- Upcoming RFQ deadlines.
+- Quotations approaching expiry.
+
+Reuse Phase 10.
+
+Do not calculate these values independently if existing services already provide them.
+
+## 4. Supplier performance analytics
+
+Build supplier performance summaries based on actual transaction history.
+
+Potential metrics:
+
+- Number of RFQs received.
+- Number of quotations submitted.
+- Quotation response rate.
+- Average response time.
+- Number of accepted quotations.
+- Number of rejected quotations.
+- Number of Purchase Orders received.
+- Number of completed shipments.
+- Recorded shipment delays.
+- Recorded shipment exceptions.
+
+Important rules:
+
+- Do not label a supplier unreliable based on a small sample.
+- Display sample size.
+- Distinguish missing data from poor performance.
+- Do not assume a supplier is responsible for every shipment delay.
+- Do not create arbitrary AI-generated supplier scores.
+- Do not expose one supplier's information to competing suppliers.
+
+Supplier comparisons must only be available to authorised buyer users.
+
+## 5. Quotation analytics
+
+Build useful quotation reporting.
+
+Metrics:
+
+- RFQs issued over time.
+- Quotations received over time.
+- Average quotation response time.
+- Quotation acceptance rate.
+- Average time to quotation acceptance.
+- Quotation expiry rate.
+- Number of suppliers participating in each project.
+
+Allow filtering by:
+
+- Date range.
+- Project.
+- Product.
+- Supplier.
+- Currency.
+- RFQ status.
+- Quotation status.
+
+Where a price comparison is shown, ensure products, quantities, currencies and commercial terms are comparable.
+
+Do not calculate price savings using different currencies or incomparable quotations.
+
+## 6. Purchase Order analytics
+
+Display:
+
+- Total PO count.
+- PO value by currency.
+- Draft POs.
+- Issued POs.
+- Acknowledged POs.
+- POs in production.
+- Completed POs.
+- Cancelled POs.
+- Outstanding order quantities where data supports the calculation.
+
+Support date and status filters.
+
+Provide a detailed report that users can inspect rather than relying entirely on summary charts.
+
+Do not build accounting functionality.
+
+Do not interpret PO value as money actually paid.
+
+## 7. Shipment analytics
+
+Create shipment performance reporting.
+
+Metrics:
+
+- Shipments created.
+- Shipments in transit.
+- Shipments delivered.
+- Shipments cancelled.
+- Shipment exceptions.
+- Average actual transit duration.
+- Estimated versus actual arrival difference.
+- Delivery performance against recorded estimated dates.
+- Shipment costs recorded by category and currency.
+
+Important:
+
+- Do not treat estimated delivery dates as actual delivery dates.
+- Do not include incomplete shipments in actual transit duration calculations.
+- Distinguish manually entered milestones from carrier-verified information.
+- Show the number of shipments included in each calculation.
+- Do not claim carrier-level performance from manually entered records without appropriate qualification.
+
+## 8. Tariff and landed-cost analytics
+
+Integrate the existing Trade Intelligence engine.
+
+Display useful information such as:
+
+- Number of products with tariff classifications.
+- Number of products with confirmed tariff information.
+- Number of products requiring classification review.
+- Number of calculations using MFN rates.
+- Number of calculations using an applicable preferential rate.
+- Number of calculations where FTA applicability remains pending.
+- Estimated landed costs by product and project.
+
+### Potential duty difference
+
+Where both a verified MFN rate and a legally applicable preferential rate are available, allow users to inspect the difference.
+
+For example:
+
+- MFN duty estimate.
+- Preferential duty estimate.
+- Difference in estimated duty.
+- Calculation date.
+- Applicable country pair.
+- HS classification.
+- Tariff source.
+- Agreement applicability status.
+
+Do not label a potential duty difference as actual realised savings.
+
+Use language such as:
+
+"Estimated duty difference under the applicable tariff assumptions."
+
+Never calculate savings using:
+
+- A future FTA rate that is not yet legally applicable.
+- An unverified HS classification.
+- An unsupported origin claim.
+- Missing customs valuation data.
+- Missing currency conversion data.
+
+Do not assume zero duty when tariff data is missing.
+
+Reuse the existing deterministic tariff and landed-cost engine.
+
+Do not reproduce tariff logic inside analytics code.
+
+## 9. Origin and compliance analytics
+
+Create an overview of outstanding trade readiness.
+
+### Rules of origin
+
+Display:
+
+- Total assessments.
+- Assessments eligible based on supported rules.
+- Assessments requiring review.
+- Assessments requiring evidence.
+- Assessments with insufficient information.
+- Assessments completed.
+
+Clearly explain that preliminary eligibility assessments are not customs approval.
+
+### Product compliance
+
+Display:
+
+- Total assessments.
+- Completed assessments.
+- Requirements needing attention.
+- Missing evidence.
+- Human review required.
+- Unknown applicability.
+
+Distinguish mandatory legal requirements, conditional requirements, buyer-specific requirements and voluntary requirements.
+
+Do not create an overall compliance score that hides unresolved mandatory requirements.
+
+## 10. Reporting workspace
+
+Create a dedicated Reports section.
+
+Initial reports:
+
+1. Trade Projects Report.
+2. Supplier Performance Report.
+3. RFQ and Quotation Report.
+4. Purchase Order Report.
+5. Shipment Performance Report.
+6. Landed Cost Report.
+7. Origin Assessment Report.
+8. Compliance Status Report.
+9. Document Status Report.
+
+Each report should support relevant filters.
+
+Include:
+
+- Date range.
+- Organisation context.
+- Project filter.
+- Supplier filter, where applicable.
+- Status filters.
+- Currency filter, where relevant.
+
+Users should be able to inspect the records behind summary figures.
+
+Avoid creating reports that cannot be supported by existing data.
+
+## 11. Export functionality
+
+Support exporting reports where useful.
+
+Initial formats:
+
+- CSV.
+- Excel, if a lightweight and reliable implementation fits the existing stack.
+- PDF for selected printable reports, if already supported or straightforward.
+
+Requirements:
+
+- Respect organisation permissions.
+- Respect filters applied to the report.
+- Use consistent column names.
+- Preserve currency codes.
+- Preserve dates and units.
+- Handle empty values explicitly.
+- Prevent spreadsheet formula injection in CSV/Excel exports.
+- Avoid exporting private information the user cannot access.
+
+Do not introduce multiple competing export libraries.
+
+Reuse existing export functionality if available.
+
+## 12. Analytics API
+
+Implement endpoints following existing Axum conventions.
+
+Suggested endpoints:
+
+### Overview
+- GET /v1/analytics/overview
+
+### Suppliers
+- GET /v1/analytics/suppliers
+- GET /v1/analytics/suppliers/{id}
+
+### Quotations
+- GET /v1/analytics/quotations
+
+### Purchase Orders
+- GET /v1/analytics/purchase-orders
+
+### Shipments
+- GET /v1/analytics/shipments
+
+### Trade Intelligence
+- GET /v1/analytics/landed-costs
+- GET /v1/analytics/tariffs
+
+### Origin and Compliance
+- GET /v1/analytics/origin
+- GET /v1/analytics/compliance
+
+### Reports
+- GET /v1/reports
+- GET /v1/reports/{report_type}
+- GET /v1/reports/{report_type}/export
+
+These are suggested routes.
+
+Follow existing API conventions.
+
+Requirements:
+
+- Validate authentication.
+- Validate organisation access.
+- Enforce tenant isolation.
+- Apply server-side filters.
+- Paginate detailed reports.
+- Use decimal-safe calculations.
+- Use explicit currency grouping.
+- Avoid N+1 database queries.
+- Avoid returning unnecessary sensitive information.
+- Use structured API responses.
+
+Do not trust organisation IDs supplied by the frontend without verifying membership.
+
+## 13. Database and performance
+
+Inspect existing indexes and query patterns.
+
+Add indexes only where actual analytics queries require them.
+
+For the initial version:
+
+- Prefer PostgreSQL aggregation queries.
+- Use existing business tables as the source of truth.
+- Avoid a second analytics database.
+- Avoid materialised views unless query performance genuinely requires them.
+- Avoid duplicating business data into analytics tables.
+
+If a materialised view is genuinely necessary, document its refresh strategy and ensure results cannot leak across organisations.
+
+Do not introduce ClickHouse, Elasticsearch, a data warehouse or a streaming platform for this phase.
+
+The expected initial product scale does not justify that infrastructure.
+
+## 14. Frontend and visualisation
+
+Use the existing TradeBridge design system.
+
+Build:
+
+### Dashboard
+
+A concise operational overview.
+
+### Analytics
+
+Dedicated sections for:
+
+- Commercial performance.
+- Supplier performance.
+- Shipments.
+- Tariffs and landed costs.
+- Origin and compliance.
+
+### Reports
+
+Filterable tables with export actions.
+
+Use charts only where they improve understanding.
+
+Recommended chart types:
+
+- Line charts for trends over time.
+- Bar charts for supplier or status comparisons.
+- Donut charts for simple status distributions.
+
+Avoid excessive charts.
+
+Every chart must:
+
+- Use real data.
+- Have readable labels.
+- Show its reporting period.
+- Explain its metric.
+- Handle empty data.
+- Support relevant filters.
+
+Never generate random or placeholder business numbers in production.
+
+Use meaningful empty states when an organisation has not yet generated enough trade activity.
+
+## 15. Security and privacy
+
+Analytics must respect the same access rules as the underlying business records.
+
+Requirements:
+
+- Organisation A cannot see Organisation B metrics.
+- Suppliers cannot see competing supplier quotations.
+- Supplier analytics are only visible to authorised buyer users.
+- Users cannot access restricted records through report filters.
+- Export endpoints enforce the same permissions as normal API endpoints.
+- Sensitive documents and private notes are excluded unless explicitly authorised.
+
+Do not depend on frontend filters for security.
+
+Test tenant isolation at the API and database layers.
+
+## 16. Testing
+
+Add tests for:
+
+### Analytics correctness
+- Project counts.
+- RFQ counts.
+- Quotation acceptance rate.
+- Supplier response time.
+- Purchase Order values.
+- Shipment delivery duration.
+- Shipment exception counts.
+- Outstanding task counts.
+
+### Currency handling
+- Different currencies remain separate.
+- No invalid conversion.
+- Currency codes preserved in exports.
+
+### Tariff and landed costs
+- Missing tariff data is not treated as zero.
+- Future FTA rates are not presented as applicable.
+- Unverified classifications are flagged.
+- Duty differences use supported calculation results.
+- Estimated duty differences are not labelled realised savings.
+
+### Origin and compliance
+- Review-required assessments are counted correctly.
+- Missing evidence is identified.
+- Preliminary eligibility is not represented as final approval.
+
+### Reports and exports
+- Filters are respected.
+- CSV values are safely escaped.
+- Excel exports preserve values.
+- Unauthorised records are excluded.
+
+### Security
+- Cross-tenant analytics access denied.
+- Supplier confidentiality preserved.
+- Export permission checks work.
+
+### Regression
+- Existing project tests pass.
+- Existing quotation tests pass.
+- Existing PO tests pass.
+- Existing shipment tests pass.
+- Existing tariff/origin/compliance tests pass.
+
+## 17. Documentation
+
+Update:
+
+- README.
+- CLAUDE.md where necessary.
+- Architecture documentation.
+- Analytics metric definitions.
+- Report definitions.
+- Export documentation.
+- API documentation.
+
+For each metric, document:
+
+- Definition.
+- Source tables.
+- Inclusion criteria.
+- Exclusion criteria.
+- Currency treatment.
+- Known limitations.
+
+This is important: two users should not receive different interpretations of the same metric.
+
+## 18. Strict anti-bloat rules
+
+Do not introduce:
+
+- ClickHouse.
+- Elasticsearch.
+- Kafka.
+- Redis.
+- NATS.
+- Qdrant.
+- Vector databases.
+- LangChain.
+- LlamaIndex.
+- Kubernetes.
+- Microservices.
+- A second database.
+- A separate analytics application.
+- An expensive BI platform.
+- Arbitrary AI-generated business scores.
+
+Use the existing PostgreSQL database and Rust API.
+
+Do not refactor unrelated modules.
+
+## 19. Completion requirements
+
+Before declaring Phase 11 complete:
+
+1. Run all existing tests.
+2. Run all new tests.
+3. Run frontend lint and type checks.
+4. Run Rust formatting and checks.
+5. Validate migrations.
+6. Test analytics against real development records.
+7. Verify metric calculations manually against source records.
+8. Verify currency grouping.
+9. Test all report filters.
+10. Test CSV and other implemented exports.
+11. Verify organisation isolation.
+12. Verify supplier confidentiality.
+13. Verify previous modules still work.
+
+Do not mark an analytics metric complete unless its calculation has been tested.
+
+Provide a final implementation report containing:
+
+- Features implemented.
+- Dashboard sections.
+- Analytics endpoints.
+- Reports available.
+- Export formats.
+- Metric definitions.
+- Performance considerations.
+- Security and privacy controls.
+- Tests and results.
+- Known limitations.
+- Local testing instructions.
+
+## STOP AFTER PHASE 11
+
+Do not start billing, subscriptions, AI assistants or additional modules.
+
+Wait for approval before proceeding to Phase 12.
