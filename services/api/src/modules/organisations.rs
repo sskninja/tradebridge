@@ -185,12 +185,17 @@ pub struct AcceptInvitationResponse {
 }
 
 pub fn generate_slug(name: &str) -> String {
-    let base: String = name
-        .trim()
-        .to_ascii_lowercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
+    let mut base = String::new();
+    let mut last_dash = true;
+    for ch in name.trim().to_ascii_lowercase().chars() {
+        if ch.is_ascii_alphanumeric() {
+            base.push(ch);
+            last_dash = false;
+        } else if !last_dash {
+            base.push('-');
+            last_dash = true;
+        }
+    }
     let trimmed = base.trim_matches('-');
     let prefix = if trimmed.is_empty() { "org" } else { trimmed };
     let mut suffix = [0u8; 3];
