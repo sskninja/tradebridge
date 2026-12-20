@@ -190,6 +190,12 @@ export default function ProductDetailPage() {
           >
             Origin & FTA Eligibility
           </Link>
+          <Link
+            href={`/products/${product.id}/compliance`}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+          >
+            Compliance & Testing
+          </Link>
           <button
             type="button"
             onClick={handleArchiveRestore}

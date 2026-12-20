@@ -1,0 +1,826 @@
+# TRADEBRIDGE — PROMPT 7: PHASE 6 — PRODUCT COMPLIANCE & REGULATORY REQUIREMENTS
+
+You are continuing development of TradeBridge, an India–EU Cross-Border Trade Workspace.
+
+The master specification and completed Phases 1–5 are the source of truth.
+
+Your task is to implement the Product Compliance module.
+
+This module must help Indian exporters and European importers identify potentially applicable regulatory requirements, collect supporting evidence, manage testing records and monitor compliance readiness.
+
+Do not build a generic AI compliance chatbot.
+
+Do not claim that a product is legally compliant merely because a checklist is complete.
+
+---
+
+## 1. Primary objectives
+
+An organisation must be able to:
+
+1. Select a product from Product Master.
+2. Select its destination market.
+3. Identify potentially applicable product requirements.
+4. Understand why each requirement applies.
+5. Review relevant official legislation and guidance.
+6. Create a product compliance assessment.
+7. Identify missing documents and evidence.
+8. Record laboratory tests and test results.
+9. Upload and manage supporting evidence.
+10. Assign compliance tasks to team members.
+11. Track requirement status.
+12. Maintain historical assessment records.
+
+Initial focus:
+
+- Indian exporters selling textiles and apparel into the EU.
+- European importers sourcing textiles and apparel from India.
+
+The architecture must support additional industries and destinations later.
+
+Do not hardcode all requirements to textiles.
+
+## 2. Research before implementation
+
+Research official legislation and authoritative guidance before creating compliance requirements.
+
+Prioritise the following areas for the initial textile/apparel dataset.
+
+### A. Textile fibre composition and labelling
+
+Research:
+
+EU Regulation 1007/2011 on textile fibre names and related labelling requirements.
+
+Official EUR-Lex:
+
+https://eur-lex.europa.eu/eli/reg/2011/1007/oj
+
+Investigate:
+
+- Fibre composition requirements.
+- Permitted fibre names.
+- Labelling requirements.
+- Non-textile parts of animal origin.
+- Tolerances and exceptions.
+- Requirements for products made from multiple fibres.
+- Relevant exemptions.
+
+Do not turn every provision into a universal checklist item. Determine actual applicability.
+
+### B. REACH
+
+Research:
+
+EU Regulation 1907/2006.
+
+Official ECHA information:
+
+https://echa.europa.eu/regulations/reach/understanding-reach
+
+Investigate textile-relevant restrictions, including applicable restrictions under Annex XVII.
+
+Also investigate:
+
+- Relevant Substances of Very High Concern (SVHC).
+- Candidate List obligations where applicable.
+- Restricted substances in relevant textile products.
+- Supplier information and evidence requirements.
+- Applicable exemptions and thresholds.
+
+Do not claim that every textile product automatically requires the same REACH test.
+
+Do not confuse a restriction with an authorisation requirement or a general reporting obligation.
+
+### C. General Product Safety Regulation
+
+Research:
+
+EU Regulation 2023/988.
+
+Official EUR-Lex:
+
+https://eur-lex.europa.eu/eli/reg/2023/988/oj
+
+Investigate:
+
+- Product safety obligations.
+- Economic operator responsibilities.
+- Traceability.
+- Required product information.
+- Online sales requirements where relevant.
+- Applicability and exclusions.
+
+### D. Packaging and packaging waste
+
+Research:
+
+EU Regulation 2025/40 on packaging and packaging waste.
+
+Official EUR-Lex:
+
+https://eur-lex.europa.eu/eli/reg/2025/40/oj
+
+Investigate:
+
+- Applicability.
+- Packaging requirements.
+- Extended producer responsibility considerations.
+- Relevant implementation dates.
+- Transitional provisions.
+- Country-specific implementation considerations.
+
+Do not incorrectly apply packaging obligations as product-material requirements.
+
+### E. Other requirements
+
+Research additional requirements only when relevant to the initial product categories.
+
+Potential areas include:
+
+- Product-specific chemical restrictions.
+- Consumer information.
+- Country-of-sale requirements.
+- Importer responsibilities.
+- Product safety documentation.
+- Packaging and waste obligations.
+- Voluntary buyer certifications.
+
+Clearly distinguish:
+
+1. Mandatory legal requirements.
+2. Conditional legal requirements.
+3. Buyer-specific requirements.
+4. Voluntary certifications and standards.
+
+Do not label a voluntary certification as a mandatory legal requirement.
+
+### F. Legal source hierarchy
+
+Use:
+
+1. Official legislation.
+2. Official amendments and consolidated legal texts.
+3. European Commission guidance.
+4. ECHA guidance and official substance lists.
+5. Relevant national authority guidance.
+
+Record the exact legal source and relevant article, annex or provision.
+
+Do not rely on AI summaries as the legal source.
+
+## 3. Research deliverables
+
+Create:
+
+`docs/research/compliance-framework.md`
+
+Include:
+
+- Relevant regulatory framework.
+- Scope of each regulation.
+- Applicability conditions.
+- Exemptions.
+- Responsible economic operators.
+- Required evidence.
+- Important dates.
+- Official sources.
+- Known interpretation limitations.
+
+Create:
+
+`docs/research/initial-compliance-dataset.md`
+
+Research at least 10 representative textile/apparel product types where source material permits.
+
+For each product type, document:
+
+- Product description.
+- Product category.
+- Destination jurisdiction.
+- Potentially applicable regulation.
+- Relevant article or annex.
+- Applicability conditions.
+- Evidence normally required.
+- Whether laboratory testing may be relevant.
+- Mandatory, conditional, buyer-specific or voluntary classification.
+- Official source.
+- Verification date.
+- Confidence/verification status.
+
+Do not fabricate requirements to reach a target number.
+
+If a requirement depends on product characteristics, record those conditions explicitly.
+
+## 4. Database schema
+
+Inspect existing organisation, product, document and audit tables before adding migrations.
+
+Reuse existing tables wherever possible.
+
+### A. compliance_sources
+
+Stores authoritative legislation and guidance.
+
+Fields:
+
+- id UUID primary key.
+- source_name TEXT NOT NULL.
+- source_url TEXT NOT NULL.
+- source_type TEXT NOT NULL.
+- jurisdiction TEXT NOT NULL.
+- legal_reference TEXT nullable.
+- published_at DATE nullable.
+- effective_from DATE nullable.
+- effective_to DATE nullable.
+- last_checked_at TIMESTAMPTZ.
+- verification_status TEXT NOT NULL.
+- notes TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Source types may include:
+
+- LEGISLATION.
+- AMENDMENT.
+- OFFICIAL_GUIDANCE.
+- OFFICIAL_DATABASE.
+- NATIONAL_GUIDANCE.
+
+### B. compliance_requirements
+
+Stores researched requirements.
+
+Fields:
+
+- id UUID primary key.
+- requirement_code TEXT NOT NULL UNIQUE.
+- requirement_name TEXT NOT NULL.
+- description TEXT NOT NULL.
+- requirement_category TEXT NOT NULL.
+- requirement_type TEXT NOT NULL.
+- jurisdiction TEXT NOT NULL.
+- product_categories JSONB NOT NULL DEFAULT '[]'.
+- applicability_conditions JSONB NOT NULL DEFAULT '{}'.
+- required_evidence_types JSONB NOT NULL DEFAULT '[]'.
+- source_id UUID NOT NULL.
+- source_location TEXT nullable.
+- effective_from DATE nullable.
+- effective_to DATE nullable.
+- verification_status TEXT NOT NULL.
+- last_verified_at TIMESTAMPTZ.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Requirement types:
+
+- MANDATORY.
+- CONDITIONAL.
+- BUYER_SPECIFIC.
+- VOLUNTARY.
+
+Requirement categories may include:
+
+- TEXTILE_LABELLING.
+- CHEMICAL_SAFETY.
+- PRODUCT_SAFETY.
+- PACKAGING.
+- TRACEABILITY.
+- DOCUMENTATION.
+- TESTING.
+- OTHER.
+
+### C. compliance_assessments
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- destination_country CHAR(2) NOT NULL.
+- assessment_status TEXT NOT NULL.
+- overall_readiness TEXT NOT NULL.
+- assessed_by UUID NOT NULL.
+- reviewed_by UUID nullable.
+- reviewed_at TIMESTAMPTZ nullable.
+- assessment_date DATE NOT NULL.
+- summary TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Assessment statuses:
+
+- DRAFT.
+- IN_PROGRESS.
+- REQUIRES_INFORMATION.
+- READY_FOR_REVIEW.
+- REVIEWED.
+- SUPERSEDED.
+
+Readiness statuses:
+
+- NOT_ASSESSED.
+- INCOMPLETE.
+- EVIDENCE_PENDING.
+- REVIEW_REQUIRED.
+- DOCUMENTATION_COMPLETE.
+- NOT_APPLICABLE.
+
+Do not call DOCUMENTATION_COMPLETE equivalent to legally compliant.
+
+### D. compliance_assessment_items
+
+Links requirements to product assessments.
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- assessment_id UUID NOT NULL.
+- requirement_id UUID NOT NULL.
+- applicability_status TEXT NOT NULL.
+- compliance_status TEXT NOT NULL.
+- applicability_reason TEXT nullable.
+- missing_information JSONB NOT NULL DEFAULT '[]'.
+- notes TEXT nullable.
+- reviewed_by UUID nullable.
+- reviewed_at TIMESTAMPTZ nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Applicability statuses:
+
+- APPLICABLE.
+- NOT_APPLICABLE.
+- CONDITIONAL.
+- REQUIRES_REVIEW.
+- UNKNOWN.
+
+Compliance statuses:
+
+- NOT_STARTED.
+- INFORMATION_REQUIRED.
+- EVIDENCE_PENDING.
+- EVIDENCE_SUBMITTED.
+- UNDER_REVIEW.
+- REVIEWED.
+- NOT_APPLICABLE.
+- REQUIRES_CORRECTIVE_ACTION.
+
+### E. compliance_evidence
+
+Links evidence to assessment items.
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- assessment_item_id UUID NOT NULL.
+- document_id UUID nullable.
+- evidence_type TEXT NOT NULL.
+- evidence_reference TEXT nullable.
+- issued_by TEXT nullable.
+- issued_at DATE nullable.
+- expires_at DATE nullable.
+- verification_status TEXT NOT NULL.
+- notes TEXT nullable.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Verification statuses:
+
+- SUBMITTED.
+- UNDER_REVIEW.
+- VERIFIED_INTERNALLY.
+- REJECTED.
+- EXPIRED.
+
+An internally verified document is not automatically an official regulatory approval.
+
+### F. product_test_records
+
+Fields:
+
+- id UUID primary key.
+- organisation_id UUID NOT NULL.
+- product_id UUID NOT NULL.
+- assessment_id UUID nullable.
+- test_name TEXT NOT NULL.
+- test_standard TEXT nullable.
+- testing_laboratory TEXT nullable.
+- laboratory_accreditation_reference TEXT nullable.
+- test_date DATE nullable.
+- test_result TEXT nullable.
+- result_summary TEXT nullable.
+- document_id UUID nullable.
+- expires_at DATE nullable.
+- verification_status TEXT NOT NULL.
+- created_at TIMESTAMPTZ.
+- updated_at TIMESTAMPTZ.
+
+Do not invent laboratory accreditation or test results.
+
+### G. Assessment history
+
+Reuse the existing audit_events system.
+
+Record:
+
+- Assessment created.
+- Requirement added.
+- Applicability changed.
+- Evidence submitted.
+- Evidence reviewed.
+- Test record added.
+- Assessment reviewed.
+
+Avoid creating another audit system.
+
+## 5. Applicability engine
+
+Implement a small deterministic applicability engine in Rust.
+
+Suggested module:
+
+`services/api/src/modules/compliance/`
+
+Files:
+
+- applicability.rs
+- requirements.rs
+- assessments.rs
+- evidence.rs
+- test_records.rs
+- models.rs
+- validation.rs
+
+The engine must evaluate known applicability conditions.
+
+Inputs may include:
+
+- Product category.
+- Product description.
+- Fibre composition.
+- Materials.
+- Intended use.
+- Destination country.
+- Sale channel, where relevant.
+- Product characteristics.
+- Assessment date.
+
+Output:
+
+- Applicable requirements.
+- Conditionally applicable requirements.
+- Requirements not applicable.
+- Requirements requiring human review.
+- Missing product information.
+- Official source references.
+
+### Critical rules
+
+1. Do not assume every textile requirement applies to every textile product.
+2. Do not assume product category alone is sufficient to determine legal applicability.
+3. Do not automatically mark a product compliant.
+4. Do not convert unknown conditions into positive applicability or non-applicability.
+5. If an important product attribute is missing, return REQUIRES_REVIEW or UNKNOWN.
+6. Apply effective dates and transitional provisions.
+7. Keep legal applicability separate from evidence completion.
+8. Keep buyer-specific requirements separate from statutory obligations.
+
+Avoid creating a generic expression-language framework.
+
+Use simple, versioned, testable applicability conditions.
+
+## 6. Evidence management
+
+Integrate with the existing document architecture if available.
+
+Users must be able to:
+
+- Attach documents to compliance assessment items.
+- Record document issuer.
+- Record issue and expiry dates.
+- Add test reports.
+- Track evidence review status.
+- Identify expired evidence.
+- Identify missing evidence.
+
+Use Supabase private storage.
+
+Do not store file binaries in PostgreSQL.
+
+Do not create a separate file storage service.
+
+If document upload is not yet available, implement the database integration and clearly display that file upload is pending.
+
+Do not fabricate document URLs.
+
+## 7. Rust API endpoints
+
+Use the existing Axum backend and organisation security model.
+
+### Requirements
+
+`GET /v1/compliance/requirements`
+
+Filters:
+
+- jurisdiction.
+- product_category.
+- requirement_type.
+- requirement_category.
+
+`GET /v1/compliance/requirements/{requirement_id}`
+
+Return the requirement and official sources.
+
+### Assessments
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/compliance-assessments`
+
+Create an assessment.
+
+`GET /v1/organisations/{organisation_id}/products/{product_id}/compliance-assessments`
+
+List product assessments.
+
+`GET /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}`
+
+Retrieve assessment details.
+
+`POST /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}/evaluate`
+
+Evaluate applicable requirements.
+
+`POST /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}/submit-for-review`
+
+Submit for internal review.
+
+`POST /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}/record-review`
+
+Record an internal review decision.
+
+### Assessment items
+
+`PATCH /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}/items/{item_id}`
+
+Update status and notes.
+
+### Evidence
+
+`POST /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}/items/{item_id}/evidence`
+
+`GET /v1/organisations/{organisation_id}/compliance-assessments/{assessment_id}/items/{item_id}/evidence`
+
+`PATCH /v1/organisations/{organisation_id}/compliance-evidence/{evidence_id}`
+
+### Test records
+
+`POST /v1/organisations/{organisation_id}/products/{product_id}/test-records`
+
+`GET /v1/organisations/{organisation_id}/products/{product_id}/test-records`
+
+`PATCH /v1/organisations/{organisation_id}/test-records/{test_record_id}`
+
+All endpoints must verify:
+
+- Authenticated user.
+- Active organisation membership.
+- Required permissions.
+- Product ownership.
+- Assessment ownership.
+- Evidence ownership.
+- Document ownership.
+
+Use transactions where multiple records are changed.
+
+## 8. Frontend implementation
+
+Add a Compliance section to the product workspace.
+
+### A. Compliance overview
+
+Show:
+
+- Active assessments.
+- Requirements needing information.
+- Evidence awaiting review.
+- Expiring evidence.
+- Products requiring compliance review.
+
+Only display actual database data.
+
+Do not use fabricated dashboard metrics.
+
+### B. Product compliance page
+
+For each product, show:
+
+- Destination market.
+- Assessment date.
+- Applicable requirements.
+- Conditional requirements.
+- Requirements needing review.
+- Evidence status.
+- Test records.
+- Assessment history.
+
+### C. Requirement details
+
+Each requirement should display:
+
+- Requirement name.
+- Requirement category.
+- Legal or buyer-specific classification.
+- Applicability.
+- Explanation.
+- Relevant legal provision.
+- Effective date.
+- Official source link.
+- Evidence required.
+
+### D. Compliance checklist
+
+Create an actionable checklist.
+
+Example for a textile product:
+
+- Confirm fibre composition.
+- Review applicable textile labelling rules.
+- Identify relevant chemical restrictions.
+- Collect supplier material information.
+- Attach available test reports.
+- Review packaging requirements.
+- Complete internal review.
+
+These are workflow examples, not universal legal requirements.
+
+### E. Evidence interface
+
+Allow users to:
+
+- Attach existing documents.
+- Record test reports.
+- View expiry dates.
+- Mark evidence for review.
+- Add reviewer notes.
+- Identify missing evidence.
+
+### F. Readiness indicator
+
+Show a transparent readiness status.
+
+Explain:
+
+- What has been completed.
+- What is missing.
+- What requires review.
+- Which requirements do not apply.
+- Which conditions remain unknown.
+
+Do not show a percentage that implies legal compliance certainty.
+
+## 9. Integration with existing modules
+
+Reuse:
+
+- Product Master.
+- Product materials.
+- Product specifications.
+- Classification information.
+- Documents.
+- Organisation membership.
+- Audit events.
+- Trade Intelligence where relevant.
+
+Do not duplicate product or supplier records.
+
+Where applicable, use classification and destination information from existing modules to prefill assessment inputs.
+
+Keep the compliance engine independent from the tariff and origin calculation logic.
+
+## 10. Multi-tenant security
+
+Every organisation-scoped table must have RLS.
+
+Verify:
+
+- Organisation A cannot read Organisation B's assessments.
+- Organisation A cannot access Organisation B's evidence.
+- Organisation A cannot modify Organisation B's test records.
+- A user cannot attach another organisation's document.
+- A removed member immediately loses access.
+- Viewer permissions are enforced.
+
+Public legal reference data must be separated from private assessment and evidence records.
+
+Follow the existing transaction-scoped RLS model.
+
+## 11. Testing
+
+Create tests for:
+
+### Applicability
+- Textile labelling applicability.
+- Conditional REACH requirement.
+- Product safety applicability.
+- Packaging applicability.
+- Unknown product attributes.
+- Requirement effective dates.
+- Transitional provisions.
+- Buyer-specific versus mandatory requirements.
+
+### Assessment
+- Create assessment.
+- Evaluate requirements.
+- Update an assessment item.
+- Submit for review.
+- Record internal review.
+- Preserve assessment history.
+
+### Evidence
+- Add evidence.
+- Expired evidence.
+- Missing evidence.
+- Rejected evidence.
+- Internally verified evidence.
+- Evidence linked to the wrong organisation.
+
+### Security
+- Cross-organisation assessment access.
+- Cross-organisation document access.
+- Cross-organisation test record access.
+- Suspended member access.
+
+Use verified regulatory fixtures.
+
+Do not create fictional legislation or requirements to make tests pass.
+
+Run all previous phase regression tests.
+
+## 12. Strict anti-bloat rules
+
+Do not add:
+
+- AI agents.
+- LangChain.
+- LlamaIndex.
+- Vector databases.
+- Qdrant.
+- Redis.
+- Kafka.
+- NATS.
+- Microservices.
+- A generic compliance rules framework.
+- A separate document storage system.
+- A second audit system.
+- An unnecessary workflow engine.
+- Paid regulatory APIs without explicit approval.
+
+Use PostgreSQL, Rust and the existing Next.js architecture.
+
+Keep requirements as versioned, sourced data.
+
+## 13. Definition of done
+
+Phase 6 is complete when:
+
+1. Official compliance research is documented.
+2. Initial requirements are stored with traceable sources.
+3. Applicability can be evaluated deterministically for supported rules.
+4. Unknown cases require review.
+5. Compliance assessments can be created.
+6. Evidence can be attached or its integration is clearly documented.
+7. Test records can be managed.
+8. Assessment history is preserved.
+9. Users can see missing requirements and evidence.
+10. Legal and buyer-specific requirements are distinguished.
+11. Cross-tenant access is blocked.
+12. Database migrations apply successfully.
+13. Frontend production build succeeds.
+14. Rust tests pass.
+15. Previous regression tests pass.
+
+If a regulation cannot be interpreted safely from verified sources, document the limitation rather than inventing functionality.
+
+## 14. Final report
+
+Provide:
+
+- Regulatory sources researched.
+- Initial compliance dataset summary.
+- Requirements actually implemented.
+- Applicability conditions.
+- Database migrations.
+- API endpoints.
+- Evidence workflow.
+- Test record implementation.
+- Security and RLS implementation.
+- Tests executed and results.
+- Dependencies added.
+- Known legal and technical limitations.
+
+Do not begin Phase 7.
+
+Stop after Phase 6 and wait for my review.
