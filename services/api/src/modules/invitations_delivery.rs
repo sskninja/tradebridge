@@ -1,7 +1,6 @@
 use crate::error::AppError;
 
 /// Minimal replaceable interface for delivering organisation invitations.
-/// Swap with an SMTP/Resend/Postmark implementation in a later phase.
 pub trait InvitationDelivery: Send + Sync {
     fn send_invitation(
         &self,
@@ -22,6 +21,49 @@ impl InvitationDelivery for DevInvitationDelivery {
         organisation_name: &str,
         invite_url: &str,
     ) -> Result<(), AppError> {
+        if let Ok(api_key) = std::env::var("RESEND_API_KEY") {
+            if !api_key.trim().is_empty() {
+                let from_email = std::env::var("RESEND_FROM_EMAIL")
+                    .unwrap_or_else(|_| "TradeBridge <onboarding@resend.dev>".to_string());
+                let to = recipient_email.to_string();
+                let org = organisation_name.to_string();
+                let url = invite_url.to_string();
+
+                tokio::spawn(async move {
+                    let client = reqwest::Client::new();
+                    let body = serde_json::json!({
+                        "from": from_email,
+                        "to": [to],
+                        "subject": format!("You are invited to join {org} on TradeBridge"),
+                        "html": format!(
+                            "<p>You have been invited to join <strong>{org}</strong> on TradeBridge.</p><p><a href=\"{url}\">Accept Invitation</a></p>"
+                        )
+                    });
+
+                    match client
+                        .post("https://api.resend.com/emails")
+                        .bearer_auth(api_key.trim())
+                        .json(&body)
+                        .send()
+                        .await
+                    {
+                        Ok(res) if res.status().is_success() => {
+                            tracing::info!(organisation = %org, "invitation email sent via Resend");
+                        }
+                        Ok(res) => {
+                            let status = res.status();
+                            let err_text = res.text().await.unwrap_or_default();
+                            tracing::error!(%status, body = %err_text, "Resend email delivery failed");
+                        }
+                        Err(err) => {
+                            tracing::error!(error = %err, "Resend HTTP request failed");
+                        }
+                    }
+                });
+                return Ok(());
+            }
+        }
+
         if self.expose_dev_link {
             tracing::info!(
                 recipient = %recipient_email,
@@ -32,7 +74,7 @@ impl InvitationDelivery for DevInvitationDelivery {
             tracing::info!(
                 recipient = %recipient_email,
                 organisation = %organisation_name,
-                "invitation queued for delivery"
+                "invitation queued for delivery (RESEND_API_KEY not configured)"
             );
         }
         Ok(())
