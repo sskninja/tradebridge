@@ -36,16 +36,41 @@ impl IntoResponse for AppError {
             AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             AppError::Database(err) => {
                 tracing::error!(error = %err, "database error");
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "internal database error".to_string(),
-                )
+                if let sqlx::Error::Database(db_err) = err {
+                    match db_err.code().as_deref() {
+                        Some("23505") => (
+                            StatusCode::CONFLICT,
+                            "A record with this identifier already exists.".to_string(),
+                        ),
+                        Some("23503") => (
+                            StatusCode::BAD_REQUEST,
+                            "Referenced record does not exist.".to_string(),
+                        ),
+                        Some("23514") | Some("22P02") => (
+                            StatusCode::BAD_REQUEST,
+                            "Invalid input value or format.".to_string(),
+                        ),
+                        Some("42501") => (
+                            StatusCode::FORBIDDEN,
+                            "You do not have permission to perform this action.".to_string(),
+                        ),
+                        _ => (
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "Database operation failed. Please try again.".to_string(),
+                        ),
+                    }
+                } else {
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "Database operation failed. Please try again.".to_string(),
+                    )
+                }
             }
             AppError::Internal(msg) => {
                 tracing::error!(error = %msg, "internal error");
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    "internal server error".to_string(),
+                    "Unexpected server error. Please try again.".to_string(),
                 )
             }
         };
